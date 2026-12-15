@@ -291,7 +291,7 @@ function cartaoJogo(c, hist){
 function hero(c){
   return `<div class="hero jogo-h" data-id="${c.id}"><img class="wm" src="${LOGO}" alt=""><div class="k">PRÓXIMO JOGO</div>
     <div class="vs"><span>vs</span>${esc(c.adversario)}</div><div class="quando">${fmtLongo(c.data)} · ${hhmm(c.hora)}</div>
-    <div class="chips"><span class="chip">📍 ${esc(c.local)}</span><span class="chip">${EQUIP[c.equipamento]}</span><span class="chip am">${c.convocados.length} convocados</span></div></div>`;
+    <div class="chips"><span class="chip">📍 ${esc(c.local)}</span><span class="chip">${EQUIP[c.equipamento]}</span><span class="chip am">${c.convocados.length?c.convocados.length+' convocados':'Sem convocados'}</span></div></div>`;
 }
 async function vJogos(){
   tab='jogos';
@@ -376,7 +376,7 @@ async function vForm(c){
       const falta=[!j.adversario&&'adversário',!j.data&&'data',!j.hora&&'concentração',!j.local&&'local',!j.equipamento&&'equipamento'].filter(Boolean);
       if(falta.length) return toast(`Jogo ${i+1} – falta: ${falta.join(', ')}`);
       if(j.data<hoje()) return toast(`Jogo ${i+1}: a data já passou.`);
-      if(!j.sel.size) return toast(`Jogo ${i+1}: escolhe pelo menos um atleta.`); }
+    }
     $('#guardar').disabled=true;
     try{
       for(const id of removidos) await db.apagar(id);
@@ -406,18 +406,20 @@ async function vDetalhe(c){
       ${j.observacoes?`<div class="full"><small>Observações</small><b style="white-space:pre-wrap;font-weight:500">${esc(j.observacoes)}</b></div>`:''}
     </div></div>
     <div class="card"><h2 style="margin:0 0 10px">Convocados <span class="pill">${lista.length}</span></h2>
+      ${lista.length?'':'<div class="vazio" style="padding:8px 0">Ainda sem convocados. A imagem aparece quando acrescentares atletas.</div>'}
       <ul class="cols">${lista.map(a=>`<li><b class="pb">${esc((a.posicoes||[])[0]||'–')}</b>${esc(a.nome)}${num(a)}</li>`).join('')}</ul></div>
     ${!ro && jogos.length>1?`<button class="btn perigo ap" data-i="${i}">Apagar jogo ${i+1}</button>`:''}`; };
+  const comImg = jogos.map((j,i)=>[j,i]).filter(([j])=>j.convocados.length);
   shell(jogos.length>1?'Fim de semana':`vs ${c.adversario}`, `
-    <div class="galeria ${jogos.length>1?'':'um'}">${jogos.map((j,i)=>`<figure><img class="prev" data-i="${i}" alt="">
-      <figcaption><button class="btn sec sh" data-i="${i}">Partilhar ${jogos.length>1?diaSem(j.data):'imagem'}</button></figcaption></figure>`).join('')}</div>
-    ${jogos.length>1?'<button class="btn amarelo" id="shAll">Partilhar as 2 imagens</button>':''}
+    ${comImg.length?`<div class="galeria ${comImg.length>1?'':'um'}">${comImg.map(([j,i])=>`<figure><img class="prev" data-i="${i}" alt="">
+      <figcaption><button class="btn sec sh" data-i="${i}">Partilhar ${jogos.length>1?diaSem(j.data):'imagem'}</button></figcaption></figure>`).join('')}</div>`:''}
+    ${comImg.length>1?'<button class="btn amarelo" id="shAll">Partilhar as 2 imagens</button>':''}
     ${jogos.map(bloco).join('')}
     ${algumEditavel?`<button class="btn" id="editar">${jogos.length>1?'Editar fim de semana':'Editar convocatória'}</button>`:''}
     ${jogos.length===1 && algumEditavel?'<button class="btn perigo ap" data-i="0">Apagar convocatória</button>':''}`, vJogos);
-  jogos.forEach((j,i)=>gerarImagem(j).then(cv=>{ app.querySelector(`.prev[data-i="${i}"]`).src = cv.toDataURL('image/png'); }));
+  comImg.forEach(([j,i])=>gerarImagem(j).then(cv=>{ app.querySelector(`.prev[data-i="${i}"]`).src = cv.toDataURL('image/png'); }));
   app.querySelectorAll('.sh').forEach(b=>b.onclick=()=>partilhar([jogos[+b.dataset.i]]));
-  const all=$('#shAll'); if(all) all.onclick=()=>partilhar(jogos);
+  const all=$('#shAll'); if(all) all.onclick=()=>partilhar(comImg.map(([j])=>j));
   const ed=$('#editar'); if(ed) ed.onclick = ()=>vForm(jogos.find(j=>!passado(j)));
   app.querySelectorAll('.ap').forEach(b=>b.onclick=async()=>{ const j=jogos[+b.dataset.i]; if(!confirm(`Apagar o jogo vs ${j.adversario}?`)) return; await seguro(()=>db.apagar(j.id)); toast('Apagado'); vJogos(); });
 }
