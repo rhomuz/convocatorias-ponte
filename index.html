@@ -103,6 +103,12 @@ textarea{min-height:76px;resize:vertical}
 .det div small{display:block;font:700 10px var(--in);text-transform:uppercase;letter-spacing:.14em;color:var(--mut)}
 .det div b{font:700 15px var(--in);color:var(--navy)}
 .det .full{grid-column:1/-1}
+.tl{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--linha);cursor:pointer;font-weight:600}
+.tl:last-child{border-bottom:0}
+.tl .nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl .ck{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--linha);display:flex;align-items:center;justify-content:center;font:800 15px var(--bc);color:var(--navy)}
+.tl.on{background:#fff8dc}.tl.on .ck{background:var(--amarelo);box-shadow:none}
+.sub{margin:12px 0 6px;font:700 12px var(--in);letter-spacing:.12em;color:var(--mut);text-transform:uppercase}
 .cols{columns:2;column-gap:12px;padding:0;margin:0;list-style:none}
 .cols li{padding:5px 0;break-inside:avoid;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icon{border:0;background:#f3f5fa;border-radius:10px;width:36px;height:36px;color:var(--mut);display:flex;align-items:center;justify-content:center}
@@ -155,6 +161,8 @@ const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAGQCAYAAAAUdV17
 // ================================================================
 
 const DEMO = !SUPABASE_URL;
+let TEM_TIT = true; // coluna convocados.titular existe (falta SQL se false)
+const MAX_TIT = 11;
 let sb = null;
 if (!DEMO) {
   const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
@@ -205,21 +213,30 @@ const db = {
     chk(await sb.from('atletas').update({ativo:false}).eq('id',id));
   },
   async convocatorias(){
-    if(DEMO){ const d=local.get(); return d.convocatorias.map(c=>({...c, convocados:c.ids.map(id=>d.atletas.find(a=>a.id===id)).filter(Boolean)})); }
-    const r = await sb.from('convocatorias').select('*, convocados(atletas(id,nome,numero,posicoes))'); chk(r);
-    return r.data.map(c=>({...c, convocados:c.convocados.map(x=>x.atletas).filter(Boolean)}));
+    if(DEMO){ const d=local.get(); return d.convocatorias.map(c=>({...c, convocados:c.ids.map(id=>d.atletas.find(a=>a.id===id)).filter(Boolean).map(a=>({...a, titular:(c.tit||[]).includes(a.id)}))})); }
+    let r = await sb.from('convocatorias').select('*, convocados(titular, atletas(id,nome,numero,posicoes))');
+    TEM_TIT = !r.error;
+    if(r.error) r = await sb.from('convocatorias').select('*, convocados(atletas(id,nome,numero,posicoes))');
+    chk(r);
+    return r.data.map(c=>({...c, convocados:c.convocados.filter(x=>x.atletas).map(x=>({...x.atletas, titular:!!x.titular}))}));
   },
   async guardar(c, ids){
+    const tit = new Set((c.convocados||[]).filter(a=>a.titular).map(a=>a.id));
     const campos = { grupo:c.grupo || null, data:c.data, hora:c.hora, local:c.local, adversario:c.adversario, equipamento:c.equipamento, observacoes:c.observacoes || null };
     if(DEMO){ const d=local.get();
-      if(c.id && d.convocatorias.some(x=>x.id===c.id)){ Object.assign(d.convocatorias.find(x=>x.id===c.id), campos, {ids}); }
+      if(c.id && d.convocatorias.some(x=>x.id===c.id)){ Object.assign(d.convocatorias.find(x=>x.id===c.id), campos, {ids, tit:ids.filter(a=>tit.has(a))}); }
       else { c.id=++d.seq; d.convocatorias.push({id:c.id, ...campos, ids}); }
       local.set(d); return c.id; }
     let id = c.id;
     if(id){ chk(await sb.from('convocatorias').update(campos).eq('id',id)); chk(await sb.from('convocados').delete().eq('convocatoria_id',id)); }
     else { const r = await sb.from('convocatorias').insert(campos).select('id').single(); chk(r); id = r.data.id; }
-    if(ids.length) chk(await sb.from('convocados').insert(ids.map(a=>({convocatoria_id:id, atleta_id:a}))));
+    if(ids.length) chk(await sb.from('convocados').insert(ids.map(a=>({convocatoria_id:id, atleta_id:a, ...(TEM_TIT?{titular:tit.has(a)}:{})}))));
     return id;
+  },
+  async guardarTitulares(id, ids){
+    if(DEMO){ const d=local.get(); d.convocatorias.find(x=>x.id===id).tit=ids; local.set(d); return; }
+    chk(await sb.from('convocados').update({titular:false}).eq('convocatoria_id',id));
+    if(ids.length) chk(await sb.from('convocados').update({titular:true}).eq('convocatoria_id',id).in('atleta_id',ids));
   },
   async apagar(id){
     if(DEMO){ const d=local.get(); d.convocatorias=d.convocatorias.filter(c=>c.id!==id); local.set(d); return; }
@@ -406,7 +423,10 @@ async function vDetalhe(c){
       ${j.observacoes?`<div class="full"><small>Observações</small><b style="white-space:pre-wrap;font-weight:500">${esc(j.observacoes)}</b></div>`:''}
     </div></div>
     <div class="card"><h2 style="margin:0 0 10px">Convocados <span class="pill">${lista.length}</span></h2>
-      <ul class="cols">${lista.map(a=>`<li><b class="pb">${esc((a.posicoes||[])[0]||'–')}</b>${esc(a.nome)}${num(a)}</li>`).join('')}</ul></div>
+      ${(()=>{ const li = l=>`<ul class="cols">${l.map(a=>`<li><b class="pb">${esc((a.posicoes||[])[0]||'–')}</b>${esc(a.nome)}${num(a)}</li>`).join('')}</ul>`;
+        const t=lista.filter(a=>a.titular), s=lista.filter(a=>!a.titular);
+        return t.length ? `<div class="sub">Titulares · ${t.length}/${MAX_TIT}</div>${li(t)}<div class="sub">Suplentes · ${s.length}</div>${li(s)}` : li(lista); })()}
+      ${!ro && lista.length?`<button class="btn sec tit" data-i="${i}" style="margin-top:12px">Titulares e suplentes</button>`:''}</div>
     ${!ro && jogos.length>1?`<button class="btn perigo ap" data-i="${i}">Apagar jogo ${i+1}</button>`:''}`; };
   shell(jogos.length>1?'Fim de semana':`vs ${c.adversario}`, `
     <div class="galeria ${jogos.length>1?'':'um'}">${jogos.map((j,i)=>`<figure><img class="prev" data-i="${i}" alt="">
@@ -419,7 +439,30 @@ async function vDetalhe(c){
   app.querySelectorAll('.sh').forEach(b=>b.onclick=()=>partilhar([jogos[+b.dataset.i]]));
   const all=$('#shAll'); if(all) all.onclick=()=>partilhar(jogos);
   const ed=$('#editar'); if(ed) ed.onclick = ()=>vForm(jogos.find(j=>!passado(j)));
+  app.querySelectorAll('.tit').forEach(b=>b.onclick=()=>{ if(!TEM_TIT) return toast('Falta atualizar a base de dados (SQL dos titulares).'); vTitulares(jogos[+b.dataset.i], c); });
   app.querySelectorAll('.ap').forEach(b=>b.onclick=async()=>{ const j=jogos[+b.dataset.i]; if(!confirm(`Apagar o jogo vs ${j.adversario}?`)) return; await seguro(()=>db.apagar(j.id)); toast('Apagado'); vJogos(); });
+}
+
+// ---------- titulares e suplentes (só na app) ----------
+function vTitulares(j, voltarA){
+  const lista=[...j.convocados].sort(porPos);
+  const sel=new Set(lista.filter(a=>a.titular).map(a=>a.id));
+  const voltar=async()=>{ const t=await seguro(()=>db.convocatorias()); vDetalhe(t.find(x=>x.id===voltarA.id)||voltarA); };
+  const render=()=>{
+    shell(`vs ${j.adversario}`, `
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between">
+        <div><b>Titulares</b><div style="color:var(--mut);font-size:13px;margin-top:3px">Toca para marcar. Os restantes ficam suplentes.</div></div>
+        <span class="pill" style="font-size:18px;height:34px;padding:0 12px">${sel.size}/${MAX_TIT}</span></div>
+      <div class="lista-at">${lista.map(a=>`<div class="tl ${sel.has(a.id)?'on':''}" data-id="${a.id}"><span class="pb">${esc((a.posicoes||[])[0]||'–')}</span><span class="nome">${esc(a.nome)}${num(a)}</span><span class="ck">${sel.has(a.id)?'✓':''}</span></div>`).join('')}</div>
+      <button class="btn" id="gravarTit" style="margin-top:16px">Gravar</button>
+      ${sel.size?'<button class="btn sec" id="limparTit">Limpar titulares</button>':''}`, voltar);
+    app.querySelectorAll('.tl').forEach(el=>el.onclick=()=>{ const id=+el.dataset.id;
+      if(sel.has(id)) sel.delete(id); else { if(sel.size>=MAX_TIT) return toast(`Máximo ${MAX_TIT} titulares`); sel.add(id); }
+      const y=window.scrollY; render(); window.scrollTo(0,y); });
+    $('#gravarTit').onclick=async()=>{ await seguro(()=>db.guardarTitulares(j.id,[...sel])); toast('Guardado'); voltar(); };
+    const lp=$('#limparTit'); if(lp) lp.onclick=()=>{ sel.clear(); render(); };
+  };
+  render();
 }
 
 // ---------- treinadores ----------
@@ -487,13 +530,13 @@ function caber(ctx,t,maxW){ if(ctx.measureText(t).width<=maxW) return t; while(t
 async function gerarImagem(c){
   await fontesProntas();
   const W=1080, NAVY='#071a4a', AZ='#1b4aa3', AM='#f5c518', BC='"Barlow Condensed", "Arial Narrow", sans-serif', IN='Inter, -apple-system, system-ui, sans-serif';
-  const lista=[...c.convocados].sort(porPos);
-  const grupos = SETORES.map(([t,ps])=>[t, lista.filter(a=>ps.includes((a.posicoes||[])[0]||''))]).filter(g=>g[1].length);
+  const lista=[...c.convocados].sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+  const grupos = [['',lista]];
   const cv=document.createElement('canvas'), ctx=cv.getContext('2d');
   ctx.font=`500 28px ${IN}`;
   const obs = c.observacoes ? wrap(ctx, c.observacoes, W-260) : [];
   const LH=60, P0=880;
-  let ph = 130; grupos.forEach(([,l])=>ph += 56 + Math.ceil(l.length/2)*LH + 14);
+  let ph = 130; grupos.forEach(([,l])=>ph += 16 + Math.ceil(l.length/2)*LH + 14);
   if(obs.length) ph += 40 + 60 + obs.length*40;
   ph += 30;
   const H = Math.max(1350, P0 + ph + 120);
@@ -549,15 +592,13 @@ async function gerarImagem(c){
   y+=38;
   const colW=(PW-100)/2;
   grupos.forEach(([t,l])=>{
-    y+=40; ctx.fillStyle='#7d8bb0'; ctx.font=`700 19px ${IN}`; ctx.letterSpacing='4px'; ctx.fillText(t,PX+50,y); const tw=ctx.measureText(t).width; ctx.letterSpacing='0px';
-    ctx.fillStyle='#e3e8f3'; ctx.fillRect(PX+50+tw+18,y-7,PW-100-tw-18,2);
+    if(t){ y+=40; ctx.fillStyle='#7d8bb0'; ctx.font=`700 19px ${IN}`; ctx.letterSpacing='4px'; ctx.fillText(t,PX+50,y); const tw=ctx.measureText(t).width; ctx.letterSpacing='0px';
+    ctx.fillStyle='#e3e8f3'; ctx.fillRect(PX+50+tw+18,y-7,PW-100-tw-18,2); }
     y+=16;
     const rows=Math.ceil(l.length/2);
     l.forEach((a,i)=>{ const col=i<rows?0:1, row=col?i-rows:i, x=PX+50+col*colW, yy=y+row*LH+44;
-      const pos=(a.posicoes||[])[0]||'';
-      if(pos){ ctx.fillStyle=NAVY; rr(ctx,x,yy-34,72,42,12); ctx.fill(); ctx.fillStyle=AM; ctx.font=`800 26px ${BC}`; ctx.textAlign='center'; ctx.fillText(pos,x+36,yy-4); ctx.textAlign='left'; }
-      ctx.fillStyle=NAVY; ctx.font=`600 31px ${IN}`; const nm=caber(ctx,a.nome,colW-170); ctx.fillText(nm,x+88,yy);
-      if(a.numero!=null){ const w=ctx.measureText(nm).width; ctx.fillStyle='#9aa6c4'; ctx.font=`700 24px ${BC}`; ctx.fillText('#'+a.numero,x+88+w+10,yy); } });
+      ctx.fillStyle=AM; ctx.beginPath(); ctx.arc(x+8,yy-11,7,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle=NAVY; ctx.font=`600 31px ${IN}`; ctx.fillText(caber(ctx,a.nome,colW-50),x+30,yy); });
     y+=rows*LH+14;
   });
   if(obs.length){ y+=26; const oh=60+obs.length*40; ctx.fillStyle='#fff8dc'; rr(ctx,PX+40,y,PW-80,oh,18); ctx.fill(); ctx.fillStyle=AM; rr(ctx,PX+40,y,8,oh,[18,0,0,18]); ctx.fill();
