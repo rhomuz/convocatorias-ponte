@@ -1,6 +1,6 @@
 // Service worker mínimo: vai sempre à rede primeiro (atualizações aparecem logo),
 // e só usa a cópia guardada se não houver rede.
-const CACHE = 'convocatorias-v2';
+const CACHE = 'convocatorias-v3';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

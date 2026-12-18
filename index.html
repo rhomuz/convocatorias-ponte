@@ -103,6 +103,18 @@ textarea{min-height:76px;resize:vertical}
 .det div small{display:block;font:700 10px var(--in);text-transform:uppercase;letter-spacing:.14em;color:var(--mut)}
 .det div b{font:700 15px var(--in);color:var(--navy)}
 .det .full{grid-column:1/-1}
+.campo{position:relative;width:100%;aspect-ratio:68/92;border-radius:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+  background:repeating-linear-gradient(180deg,#2e9e4f 0 9.09%,#289146 9.09% 18.18%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.85)}
+.campo svg{position:absolute;inset:0;width:100%;height:100%}
+.tk{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;width:78px;touch-action:none;cursor:grab}
+.tk i{width:34px;height:34px;border-radius:50%;background:var(--amarelo);border:3px solid var(--navy);box-shadow:0 3px 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font:800 14px var(--bc);color:var(--navy);font-style:normal}
+.tk b{margin-top:2px;max-width:78px;padding:1px 5px;border-radius:6px;background:rgba(7,26,74,.85);color:#fff;font:700 11px var(--in);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk.sel i{background:#fff;border-color:var(--amarelo);box-shadow:0 0 0 4px rgba(245,197,24,.6)}
+.tk.drag{z-index:5;cursor:grabbing}
+.campo.ro .tk{cursor:default}
+.banco{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.banco button{border:0;border-radius:999px;padding:9px 12px;background:#fff;box-shadow:inset 0 0 0 2px var(--linha);font:600 14px var(--in);color:var(--navy)}
+.banco button .pb{margin-right:6px}
 .tl{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--linha);cursor:pointer;font-weight:600}
 .tl:last-child{border-bottom:0}
 .tl .nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -161,7 +173,7 @@ const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAGQCAYAAAAUdV17
 // ================================================================
 
 const DEMO = !SUPABASE_URL;
-let TEM_TIT = true; // coluna convocados.titular existe (falta SQL se false)
+let TEM_TIT = true; // colunas convocados.titular/pos_x/pos_y existem (falta SQL se false)
 const MAX_TIT = 11;
 let sb = null;
 if (!DEMO) {
@@ -213,30 +225,31 @@ const db = {
     chk(await sb.from('atletas').update({ativo:false}).eq('id',id));
   },
   async convocatorias(){
-    if(DEMO){ const d=local.get(); return d.convocatorias.map(c=>({...c, convocados:c.ids.map(id=>d.atletas.find(a=>a.id===id)).filter(Boolean).map(a=>({...a, titular:(c.tit||[]).includes(a.id)}))})); }
-    let r = await sb.from('convocatorias').select('*, convocados(titular, atletas(id,nome,numero,posicoes))');
+    if(DEMO){ const d=local.get(); return d.convocatorias.map(c=>({...c, convocados:c.ids.map(id=>d.atletas.find(a=>a.id===id)).filter(Boolean).map(a=>{ const t=(c.tit||[]).find(x=>(x.id??x)===a.id); return {...a, titular:!!t, pos_x:t?.x??null, pos_y:t?.y??null}; })})); }
+    let r = await sb.from('convocatorias').select('*, convocados(titular, pos_x, pos_y, atletas(id,nome,numero,posicoes))');
     TEM_TIT = !r.error;
     if(r.error) r = await sb.from('convocatorias').select('*, convocados(atletas(id,nome,numero,posicoes))');
     chk(r);
-    return r.data.map(c=>({...c, convocados:c.convocados.filter(x=>x.atletas).map(x=>({...x.atletas, titular:!!x.titular}))}));
+    return r.data.map(c=>({...c, convocados:c.convocados.filter(x=>x.atletas).map(x=>({...x.atletas, titular:!!x.titular, pos_x:x.pos_x??null, pos_y:x.pos_y??null}))}));
   },
   async guardar(c, ids){
-    const tit = new Set((c.convocados||[]).filter(a=>a.titular).map(a=>a.id));
+    const tit = new Map((c.convocados||[]).filter(a=>a.titular).map(a=>[a.id,a]));
     const campos = { grupo:c.grupo || null, data:c.data, hora:c.hora, local:c.local, adversario:c.adversario, equipamento:c.equipamento, observacoes:c.observacoes || null };
     if(DEMO){ const d=local.get();
-      if(c.id && d.convocatorias.some(x=>x.id===c.id)){ Object.assign(d.convocatorias.find(x=>x.id===c.id), campos, {ids, tit:ids.filter(a=>tit.has(a))}); }
+      if(c.id && d.convocatorias.some(x=>x.id===c.id)){ Object.assign(d.convocatorias.find(x=>x.id===c.id), campos, {ids, tit:ids.filter(a=>tit.has(a)).map(a=>({id:a, x:tit.get(a).pos_x, y:tit.get(a).pos_y}))}); }
       else { c.id=++d.seq; d.convocatorias.push({id:c.id, ...campos, ids}); }
       local.set(d); return c.id; }
     let id = c.id;
     if(id){ chk(await sb.from('convocatorias').update(campos).eq('id',id)); chk(await sb.from('convocados').delete().eq('convocatoria_id',id)); }
     else { const r = await sb.from('convocatorias').insert(campos).select('id').single(); chk(r); id = r.data.id; }
-    if(ids.length) chk(await sb.from('convocados').insert(ids.map(a=>({convocatoria_id:id, atleta_id:a, ...(TEM_TIT?{titular:tit.has(a)}:{})}))));
+    if(ids.length) chk(await sb.from('convocados').insert(ids.map(a=>({convocatoria_id:id, atleta_id:a, ...(TEM_TIT?{titular:tit.has(a), pos_x:tit.get(a)?.pos_x??null, pos_y:tit.get(a)?.pos_y??null}:{})}))));
     return id;
   },
-  async guardarTitulares(id, ids){
-    if(DEMO){ const d=local.get(); d.convocatorias.find(x=>x.id===id).tit=ids; local.set(d); return; }
-    chk(await sb.from('convocados').update({titular:false}).eq('convocatoria_id',id));
-    if(ids.length) chk(await sb.from('convocados').update({titular:true}).eq('convocatoria_id',id).in('atleta_id',ids));
+  async guardarTitulares(id, tit){ // tit = [{id,x,y}]
+    if(DEMO){ const d=local.get(); d.convocatorias.find(x=>x.id===id).tit=tit; local.set(d); return; }
+    chk(await sb.from('convocados').update({titular:false, pos_x:null, pos_y:null}).eq('convocatoria_id',id));
+    const rs = await Promise.all(tit.map(t=>sb.from('convocados').update({titular:true, pos_x:t.x, pos_y:t.y}).eq('convocatoria_id',id).eq('atleta_id',t.id)));
+    rs.forEach(chk);
   },
   async apagar(id){
     if(DEMO){ const d=local.get(); d.convocatorias=d.convocatorias.filter(c=>c.id!==id); local.set(d); return; }
@@ -426,8 +439,8 @@ async function vDetalhe(c){
       ${lista.length?'':'<div class="vazio" style="padding:8px 0">Ainda sem convocados. A imagem aparece quando acrescentares atletas.</div>'}
       ${(()=>{ const li = l=>`<ul class="cols">${l.map(a=>`<li><b class="pb">${esc((a.posicoes||[])[0]||'–')}</b>${esc(a.nome)}${num(a)}</li>`).join('')}</ul>`;
         const t=lista.filter(a=>a.titular), s=lista.filter(a=>!a.titular);
-        return t.length ? `<div class="sub">Titulares · ${t.length}/${MAX_TIT}</div>${li(t)}<div class="sub">Suplentes · ${s.length}</div>${li(s)}` : li(lista); })()}
-      ${!ro && lista.length?`<button class="btn sec tit" data-i="${i}" style="margin-top:12px">Titulares e suplentes</button>`:''}</div>
+        return t.length ? `<div class="sub">Titulares · ${t.length}/${MAX_TIT}</div>${campoHTML(dispor(t),false)}<div class="sub">Suplentes · ${s.length}</div>${li(s)}` : li(lista); })()}
+      ${!ro && lista.length?`<button class="btn sec tit" data-i="${i}" style="margin-top:12px">${lista.some(a=>a.titular)?'Editar onze inicial':'Montar onze inicial'}</button>`:''}</div>
     ${!ro && jogos.length>1?`<button class="btn perigo ap" data-i="${i}">Apagar jogo ${i+1}</button>`:''}`; };
   const comImg = jogos.map((j,i)=>[j,i]).filter(([j])=>j.convocados.length);
   shell(jogos.length>1?'Fim de semana':`vs ${c.adversario}`, `
@@ -441,28 +454,70 @@ async function vDetalhe(c){
   app.querySelectorAll('.sh').forEach(b=>b.onclick=()=>partilhar([jogos[+b.dataset.i]]));
   const all=$('#shAll'); if(all) all.onclick=()=>partilhar(comImg.map(([j])=>j));
   const ed=$('#editar'); if(ed) ed.onclick = ()=>vForm(jogos.find(j=>!passado(j)));
-  app.querySelectorAll('.tit').forEach(b=>b.onclick=()=>{ if(!TEM_TIT) return toast('Falta atualizar a base de dados (SQL dos titulares).'); vTitulares(jogos[+b.dataset.i], c); });
+  app.querySelectorAll('.tit').forEach(b=>b.onclick=()=>{ if(!TEM_TIT) return toast('Falta atualizar a base de dados (SQL do campo).'); vTitulares(jogos[+b.dataset.i], c); });
   app.querySelectorAll('.ap').forEach(b=>b.onclick=async()=>{ const j=jogos[+b.dataset.i]; if(!confirm(`Apagar o jogo vs ${j.adversario}?`)) return; await seguro(()=>db.apagar(j.id)); toast('Apagado'); vJogos(); });
 }
 
-// ---------- titulares e suplentes (só na app) ----------
+// ---------- onze inicial no campo (só na app) ----------
+// Lugares por defeito (x: 0 esq → 1 dir; y: 0 ataque → 1 baliza): 4 defesas, MDC/MC/MO, 2 alas, 1 ponta
+const LUGARES = [['GR',.5,.92],['DD',.86,.72],['DC',.62,.77],['DC',.38,.77],['DE',.14,.72],['MDC',.5,.6],['MC',.3,.46],['MO',.6,.38],['ED',.86,.22],['EE',.14,.22],['PL',.5,.12]];
+const curto = n => { const p=n.trim().split(/\s+/); return p.length>1 ? p[0]+' '+p[p.length-1] : p[0]; };
+function lugarLivre(ocupados, pos){
+  const livre = LUGARES.filter(([,x,y])=>!ocupados.some(o=>Math.hypot(o.x-x,o.y-y)<.07));
+  return (livre.find(l=>l[0]===pos) || livre[0] || ['',.5,.5]);
+}
+function dispor(tits){ // posição guardada, ou lugar livre por defeito
+  const onze=[]; tits.filter(a=>a.pos_x!=null).forEach(a=>onze.push({a, x:+a.pos_x, y:+a.pos_y}));
+  tits.filter(a=>a.pos_x==null).forEach(a=>{ const l=lugarLivre(onze,(a.posicoes||[])[0]); onze.push({a, x:l[1], y:l[2]}); });
+  return onze;
+}
+function campoHTML(onze, editavel, selId){
+  return `<div class="campo ${editavel?'':'ro'}"><svg viewBox="0 0 68 92" preserveAspectRatio="none" fill="none" stroke="rgba(255,255,255,.75)" stroke-width=".5">
+    <line x1="0" y1="46" x2="68" y2="46"/><circle cx="34" cy="46" r="7.5"/><circle cx="34" cy="46" r=".6" fill="rgba(255,255,255,.75)"/>
+    <rect x="14" y="0" width="40" height="15"/><rect x="24.5" y="0" width="19" height="5.5"/><rect x="14" y="77" width="40" height="15"/><rect x="24.5" y="86.5" width="19" height="5.5"/></svg>
+    ${onze.map(o=>`<div class="tk ${o.a.id===selId?'sel':''}" data-id="${o.a.id}" style="left:${o.x*100}%;top:${o.y*100}%"><i>${esc((o.a.posicoes||[])[0]||'')}</i><b>${esc(curto(o.a.nome))}</b></div>`).join('')}</div>`;
+}
 function vTitulares(j, voltarA){
   const lista=[...j.convocados].sort(porPos);
-  const sel=new Set(lista.filter(a=>a.titular).map(a=>a.id));
+  const tits=lista.filter(a=>a.titular);
+  let onze = dispor(tits);
+  let selId = null;
   const voltar=async()=>{ const t=await seguro(()=>db.convocatorias()); vDetalhe(t.find(x=>x.id===voltarA.id)||voltarA); };
   const render=()=>{
+    const y0=window.scrollY;
+    const banco=lista.filter(a=>!onze.some(o=>o.a.id===a.id));
+    const sel=onze.find(o=>o.a.id===selId);
     shell(`vs ${j.adversario}`, `
-      <div class="card" style="display:flex;align-items:center;justify-content:space-between">
-        <div><b>Titulares</b><div style="color:var(--mut);font-size:13px;margin-top:3px">Toca para marcar. Os restantes ficam suplentes.</div></div>
-        <span class="pill" style="font-size:18px;height:34px;padding:0 12px">${sel.size}/${MAX_TIT}</span></div>
-      <div class="lista-at">${lista.map(a=>`<div class="tl ${sel.has(a.id)?'on':''}" data-id="${a.id}"><span class="pb">${esc((a.posicoes||[])[0]||'–')}</span><span class="nome">${esc(a.nome)}${num(a)}</span><span class="ck">${sel.has(a.id)?'✓':''}</span></div>`).join('')}</div>
-      <button class="btn" id="gravarTit" style="margin-top:16px">Gravar</button>
-      ${sel.size?'<button class="btn sec" id="limparTit">Limpar titulares</button>':''}`, voltar);
-    app.querySelectorAll('.tl').forEach(el=>el.onclick=()=>{ const id=+el.dataset.id;
-      if(sel.has(id)) sel.delete(id); else { if(sel.size>=MAX_TIT) return toast(`Máximo ${MAX_TIT} titulares`); sel.add(id); }
-      const y=window.scrollY; render(); window.scrollTo(0,y); });
-    $('#gravarTit').onclick=async()=>{ await seguro(()=>db.guardarTitulares(j.id,[...sel])); toast('Guardado'); voltar(); };
-    const lp=$('#limparTit'); if(lp) lp.onclick=()=>{ sel.clear(); render(); };
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div><b>Onze inicial</b><div style="color:var(--mut);font-size:13px;margin-top:3px">${sel?`<b style="color:var(--navy)">${esc(sel.a.nome)}</b> selecionado: toca num suplente para trocar.`:'Arrasta os jogadores no campo. Toca num suplente para o pôr a jogar.'}</div></div>
+        <span class="pill" style="font-size:18px;height:34px;padding:0 12px">${onze.length}/${MAX_TIT}</span></div>
+      ${campoHTML(onze,true,selId)}
+      ${sel?'<button class="btn sec" id="tirar" style="margin-top:10px">Tirar do campo</button>':''}
+      <div class="sub">Suplentes · ${banco.length}</div>
+      <div class="banco">${banco.map(a=>`<button data-id="${a.id}"><b class="pb">${esc((a.posicoes||[])[0]||'–')}</b>${esc(a.nome)}</button>`).join('')||'<span style="color:var(--mut)">Todos no campo.</span>'}</div>
+      <button class="btn" id="gravarTit" style="margin-top:18px">Gravar</button>
+      ${onze.length?'<button class="btn sec" id="limparTit">Limpar campo</button>':''}`, voltar);
+    window.scrollTo(0,y0);
+    const campo=app.querySelector('.campo');
+    campo.querySelectorAll('.tk').forEach(el=>{
+      el.onpointerdown=e=>{ e.preventDefault(); const id=+el.dataset.id, o=onze.find(o=>o.a.id===id), r=campo.getBoundingClientRect();
+        let mexeu=false; const sx=e.clientX, sy=e.clientY; el.setPointerCapture(e.pointerId); el.classList.add('drag');
+        el.onpointermove=ev=>{ if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>6) mexeu=true; if(!mexeu) return;
+          o.x=Math.min(.97,Math.max(.03,(ev.clientX-r.left)/r.width)); o.y=Math.min(.97,Math.max(.03,(ev.clientY-r.top)/r.height));
+          el.style.left=o.x*100+'%'; el.style.top=o.y*100+'%'; };
+        el.onpointerup=el.onpointercancel=()=>{ el.onpointermove=null; el.classList.remove('drag');
+          if(!mexeu){ selId = selId===id ? null : id; render(); } };
+      };
+    });
+    campo.onclick=e=>{ if(e.target===campo||e.target.closest('svg')){ if(selId){ selId=null; render(); } } };
+    app.querySelectorAll('.banco button[data-id]').forEach(b=>b.onclick=()=>{ const a=lista.find(x=>x.id===+b.dataset.id);
+      if(sel){ sel.a=a; selId=null; }
+      else { if(onze.length>=MAX_TIT) return toast('Já tens 11. Toca num jogador do campo para o trocar.');
+        const l=lugarLivre(onze,(a.posicoes||[])[0]); onze.push({a, x:l[1], y:l[2]}); }
+      render(); });
+    const tr=$('#tirar'); if(tr) tr.onclick=()=>{ onze=onze.filter(o=>o.a.id!==selId); selId=null; render(); };
+    $('#gravarTit').onclick=async()=>{ await seguro(()=>db.guardarTitulares(j.id, onze.map(o=>({id:o.a.id, x:+o.x.toFixed(3), y:+o.y.toFixed(3)})))); toast('Guardado'); voltar(); };
+    const lp=$('#limparTit'); if(lp) lp.onclick=()=>{ onze=[]; selId=null; render(); };
   };
   render();
 }
