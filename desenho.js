@@ -10,6 +10,7 @@
 //   view.box: [x0,y0,w,h] para recortar outra zona
 //
 // Elementos (els):
+//   ex.rot: setas de rotação ({t:'rot', d:[...], k}) desenhadas por cima.
 //   {t:'p', c:'o'|'b'|'y'|'g'|'w', x, y, l:'DC'}   jogador (laranja ataca, azul defende/sai, amarelo apoio, g = GR, w = treinador)
 //   {t:'pass'|'run'|'drib'|'rot' (rotação: para onde vai o atleta depois, a amarelo), d:[x1,y1,x2,y2], k:curva, n:número, faint:true, s/e:recuo no início/fim}
 //   {t:'cone', x, y, c:'o'|'r'|'y'|'b'}   {t:'cones', pts:[[x,y],...], c}
@@ -77,7 +78,7 @@ export function desenhar(ex){
   let s = `<svg viewBox="${x0} ${y0} ${w} ${h}" role="img" aria-label="${esc(ex.titulo || '')}" font-family="Inter,system-ui,sans-serif"><defs><marker id="ah${id}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker><marker id="ar${id}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffe14d"/></marker><clipPath id="cp${id}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}"/></clipPath></defs><g clip-path="url(#cp${id})"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#2f7d3a"/>`;
   s += V.m ? `<g transform="matrix(${V.m})">${campo(ex.view || {}, id)}</g>` : campo(ex.view || {}, id);
   const meio = [], topo = [];
-  for(const e of ex.els || []){
+  for(const e of [...(ex.els || []), ...(ex.rot || [])]){
     switch(e.t){
       case 'zone': s += `<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" rx="0.8" fill="#ffd400" fill-opacity="0.16" stroke="#ffd400" stroke-width="0.2" stroke-dasharray="0.8 0.6"/>`; break;
       case 'area': s += `<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="#ffffff0d" stroke="#fff" stroke-opacity=".7" stroke-width="0.2" stroke-dasharray="0.9 0.7"/>`;
