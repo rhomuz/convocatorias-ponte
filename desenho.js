@@ -10,8 +10,9 @@
 //   view.box: [x0,y0,w,h] para recortar outra zona
 //
 // Elementos (els):
+//   ex.rot: setas de rotação ({t:'rot', d:[...], k}) desenhadas por cima.
 //   {t:'p', c:'o'|'b'|'y'|'g'|'w', x, y, l:'DC'}   jogador (laranja ataca, azul defende/sai, amarelo apoio, g = GR, w = treinador)
-//   {t:'pass'|'run'|'drib', d:[x1,y1,x2,y2], k:curva, n:número, faint:true, s/e:recuo no início/fim}
+//   {t:'pass'|'run'|'drib'|'rot' (rotação: para onde vai o atleta depois, a amarelo), d:[x1,y1,x2,y2], k:curva, n:número, faint:true, s/e:recuo no início/fim}
 //   {t:'cone', x, y, c:'o'|'r'|'y'|'b'}   {t:'cones', pts:[[x,y],...], c}
 //   {t:'gate', x, y, w, v:true(vertical), c}   porta de 2 cones
 //   {t:'goal', x, y, o:'n'|'s'|'e'|'w', w, d}   baliza móvel (o = para onde está virada a boca)
@@ -56,7 +57,8 @@ function baliza(x, y, o, w, d){
 const recua = (x1, y1, x2, y2, a, b) => { const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy) || 1; return [x1 + dx/l*a, y1 + dy/l*a, x2 - dx/l*b, y2 - dy/l*b]; };
 function seta(e, R, id, f = 1){
   let [x1, y1, x2, y2] = recua(...e.d, e.s != null ? e.s*f : R + 0.4*f, e.e != null ? e.e*f : R + 0.5*f);
-  const base = `fill="none" stroke="#fff" stroke-width="${0.38*f}" stroke-linecap="round" marker-end="url(#ah${id})"${e.faint ? ' opacity="0.55"' : ''}`;
+  const rot = e.t === 'rot', cor = rot ? '#ffe14d' : '#fff';
+  const base = `fill="none" stroke="${cor}" stroke-width="${(rot ? 0.55 : 0.38)*f}" stroke-linecap="round" marker-end="url(#${rot ? 'ar' : 'ah'}${id})"${e.faint ? ' opacity="0.55"' : ''}`;
   const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy) || 1;
   if(e.t === 'drib'){
     const nx = -dy/l, ny = dx/l, n = Math.max(2, Math.round((l - 1.6*f)/(2.2*f))); let p = `M${x1.toFixed(2)} ${y1.toFixed(2)}`;
@@ -64,7 +66,7 @@ function seta(e, R, id, f = 1){
     return `<path d="${p} L${x2.toFixed(2)} ${y2.toFixed(2)}" ${base}/>`;
   }
   const k = e.k || 0, mx = (x1 + x2)/2, my = (y1 + y2)/2, cx = mx - dy/l*k, cy = my + dx/l*k;
-  let out = `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} Q${cx.toFixed(2)} ${cy.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}" ${base}${e.t === 'run' ? ` stroke-dasharray="${1.1*f} ${0.9*f}"` : ''}/>`;
+  let out = `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} Q${cx.toFixed(2)} ${cy.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}" ${base}${e.t === 'run' ? ` stroke-dasharray="${1.1*f} ${0.9*f}"` : rot ? ` stroke-dasharray="${0.05*f} ${0.8*f}"` : ''}/>`;
   if(e.n != null){ const nx = (mx + cx)/2, ny = (my + cy)/2;
     out += `<circle cx="${nx}" cy="${ny}" r="${1.15*f}" fill="#0b3d24" stroke="#fff" stroke-width="0.2"/><text x="${nx}" y="${ny + 0.45*f}" font-size="${1.3*f}" font-weight="700" text-anchor="middle" fill="#fff">${esc(e.n)}</text>`; }
   return out;
@@ -73,10 +75,10 @@ const cone = (x, y, c = 'o', k = 1) => { const [f, s] = CONE[c] || CONE.o; retur
 
 export function desenhar(ex){
   const id = ++seq, V = vista(ex.view || {}), R = V.R, fs = V.fs, f = V.f, [x0, y0, w, h] = V.box;
-  let s = `<svg viewBox="${x0} ${y0} ${w} ${h}" role="img" aria-label="${esc(ex.titulo || '')}" font-family="Inter,system-ui,sans-serif"><defs><marker id="ah${id}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker><clipPath id="cp${id}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}"/></clipPath></defs><g clip-path="url(#cp${id})"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#2f7d3a"/>`;
+  let s = `<svg viewBox="${x0} ${y0} ${w} ${h}" role="img" aria-label="${esc(ex.titulo || '')}" font-family="Inter,system-ui,sans-serif"><defs><marker id="ah${id}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker><marker id="ar${id}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffe14d"/></marker><clipPath id="cp${id}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}"/></clipPath></defs><g clip-path="url(#cp${id})"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#2f7d3a"/>`;
   s += V.m ? `<g transform="matrix(${V.m})">${campo(ex.view || {}, id)}</g>` : campo(ex.view || {}, id);
   const meio = [], topo = [];
-  for(const e of ex.els || []){
+  for(const e of [...(ex.els || []), ...(ex.rot || [])]){
     switch(e.t){
       case 'zone': s += `<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" rx="0.8" fill="#ffd400" fill-opacity="0.16" stroke="#ffd400" stroke-width="0.2" stroke-dasharray="0.8 0.6"/>`; break;
       case 'area': s += `<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="#ffffff0d" stroke="#fff" stroke-opacity=".7" stroke-width="0.2" stroke-dasharray="0.9 0.7"/>`;
@@ -89,7 +91,7 @@ export function desenhar(ex){
       case 'cones': e.pts.forEach(([a, b]) => meio.push(cone(a, b, e.c, f))); break;
       case 'gate': { const g = (e.w || 2)/2; meio.push(e.v ? cone(e.x, e.y - g, e.c, f) + cone(e.x, e.y + g, e.c, f) : cone(e.x - g, e.y, e.c, f) + cone(e.x + g, e.y, e.c, f)); break; }
       case 'ball': for(let i = 0; i < (e.n || 1); i++) meio.push(`<circle cx="${e.x + i*1.1*f}" cy="${e.y}" r="${0.55*f}" fill="#fff" stroke="#222" stroke-width="0.12"/>`); break;
-      case 'pass': case 'run': case 'drib': meio.push(seta(e, R, id, f)); break;
+      case 'pass': case 'run': case 'drib': case 'rot': meio.push(seta(e, R, id, f)); break;
       case 'txt': topo.push(`<text x="${e.x}" y="${e.y}" font-size="${e.fs ? e.fs*f : fs*0.9}" font-weight="600" text-anchor="${e.a || 'middle'}" fill="#fff" paint-order="stroke" stroke="#0b3d24" stroke-width="0.5">${esc(e.s)}</text>`); break;
       case 'p': { const [bg, fg] = COR[e.c] || COR.o, r = e.r ? e.r*f : R;
         topo.push(`<circle cx="${e.x}" cy="${e.y + 0.35}" r="${r}" fill="#00000040"/><circle cx="${e.x}" cy="${e.y}" r="${r}" fill="${bg}" stroke="${e.c === 'w' ? '#0b3d24' : '#fff'}" stroke-width="0.3"/>` +
@@ -103,4 +105,5 @@ export function desenhar(ex){
 // Legenda das setas (para pôr por cima ou por baixo do desenho)
 export const LEGENDA = `<span><svg width="30" height="10"><line x1="2" y1="5" x2="22" y2="5" stroke="currentColor" stroke-width="2.2"/><path d="M20 1L28 5L20 9z" fill="currentColor"/></svg>passe/remate</span>
 <span><svg width="30" height="10"><line x1="2" y1="5" x2="22" y2="5" stroke="currentColor" stroke-width="2.2" stroke-dasharray="4 3"/><path d="M20 1L28 5L20 9z" fill="currentColor"/></svg>sem bola</span>
-<span><svg width="30" height="10"><path d="M2 5q2.5-4 5 0t5 0t5 0t5 0" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M20 1L28 5L20 9z" fill="currentColor"/></svg>condução</span>`;
+<span><svg width="30" height="10"><path d="M2 5q2.5-4 5 0t5 0t5 0t5 0" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M20 1L28 5L20 9z" fill="currentColor"/></svg>condução</span>
+<span><svg width="30" height="10"><line x1="2" y1="5" x2="21" y2="5" stroke="#e0b000" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 4.5"/><path d="M20 1L28 5L20 9z" fill="#e0b000"/></svg>rotação</span>`;
