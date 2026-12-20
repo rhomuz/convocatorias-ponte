@@ -737,7 +737,7 @@ async function vTreino(t){
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1">${i+1}.${b.ex.length>1?' 2 estações':''}</b>
           <input data-min="${i}" type="number" inputmode="numeric" min="0" value="${b.min}" style="width:70px;margin:0;text-align:center"> <span>min</span>
           <button class="icon" data-up="${i}" aria-label="Subir" ${i?'':'disabled'}>↑</button><button class="icon" data-dn="${i}" aria-label="Descer" ${i<t.blocos.length-1?'':'disabled'}>↓</button></div>
-        ${b.ex.map((id,j)=>`<div class="exl" style="margin-bottom:6px">${mini(exPorId(id))}<button class="icon" data-rm="${i}:${j}" aria-label="Tirar">✕</button></div>`).join('')}
+        ${b.ex.map((id,j)=>`<div class="exl" data-ver="${esc(id)}" style="margin-bottom:6px">${mini(exPorId(id))}<button class="icon" data-rm="${i}:${j}" aria-label="Tirar">✕</button></div>`).join('')}
         ${b.ex.length<2?`<button class="btn sec" data-est="${i}" style="margin-top:4px;padding:9px">+ 2.ª estação ao mesmo tempo</button>`:''}
       </div>`).join('') || '<div class="card vazio">Ainda sem exercícios.</div>'}
       <button class="btn sec" id="addex">+ Adicionar exercício</button>
@@ -745,6 +745,7 @@ async function vTreino(t){
       <div class="card"><label style="margin-top:0">Notas</label><textarea id="tnotas" placeholder="Notas do treino…">${esc(t.notas||'')}</textarea></div>
       <button class="btn amarelo" id="gravar">Gravar treino</button>
       ${t.id?`<button class="btn sec" id="apagar" style="margin-top:10px;color:#d32f2f">Apagar treino</button>`:''}`, ()=>{ fonteEx='montar'; vTreinosLista(); });
+    app.querySelectorAll('[data-ver]').forEach(el=>el.onclick=ev=>{ if(ev.target.closest('[data-rm]')) return; const e = exPorId(el.dataset.ver); if(!e) return; ler(); fichaEx(L, e, render); });
     app.querySelectorAll('#tesp button').forEach(b=>b.onclick=()=>{ ler(); t.espaco=b.dataset.esp; render(); });
     app.querySelectorAll('[data-min]').forEach(i=>i.oninput=()=>{ ler(); const n = minTotal(t), red = n>75; app.querySelectorAll('h2 .pill').forEach(p=>{ p.textContent=n+' min'; p.style.cssText = red?'background:#d32f2f;color:#fff':''; }); const tt = [...app.querySelectorAll('div')].find(d=>d.textContent.startsWith('Total: ')); if(tt){ tt.textContent='Total: '+n+' min'; tt.style.color = red?'#d32f2f':''; } });
     app.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{ ler(); const i=+b.dataset.up; [t.blocos[i-1], t.blocos[i]] = [t.blocos[i], t.blocos[i-1]]; render(); });
@@ -758,6 +759,23 @@ async function vTreino(t){
     const ap = $('#apagar'); if(ap) ap.onclick=async()=>{ if(!confirm('Apagar este treino?')) return; await seguro(()=>treinosDb.apagar(t.id)); toast('Treino apagado'); fonteEx='montar'; vTreinosLista(); };
   };
   render();
+}
+function fichaEx(L, e, voltar, adicionar){
+  const bt = n => adicionar ? `<button class="btn amarelo" id="add${n}" ${n===1?'':'style="margin-top:4px"'}>+ Adicionar ao treino</button>` : '';
+  shell(e.titulo, `
+    ${bt(1)}
+    <div class="fig" style="margin-top:12px">${L.desenhar(e)}</div>
+    <div class="leg">${L.LEGENDA}</div>
+    <div class="chips2"><span>${esc(nomeCat(L, e.cat))}${e.sub?' · '+esc(e.sub):''}</span><span>${esc(e.dif)}</span><span>${e.dur} min</span><span>${e.q?'Dá para 1/4':'Só 1/2 campo'}</span>${e.fonte?'<span>Geral</span>':''}</div>
+    <div class="card ficha" style="margin-top:14px">
+      <p><b>Objetivo:</b> ${esc(e.objetivo)}</p><p><b>Atletas:</b> ${esc(e.atletas)}</p><p><b>Espaço:</b> ${esc(e.espaco)}</p><p><b>Material:</b> ${esc(e.material)}</p>
+      <h2 style="margin:16px 0 6px">Descrição</h2><p>${esc(e.descricao)}</p>
+      ${e.rotacao?`<h2 style="margin:16px 0 6px">Rotação</h2><p>${esc(e.rotacao)}</p>`:''}
+      <h2 style="margin:16px 0 6px">Pontos de atenção</h2><ul>${e.pontos.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
+      <h2 style="margin:16px 0 6px">Progressão</h2><p>${esc(e.progressao)}</p>
+    </div>
+    ${bt(2)}`, voltar);
+  if(adicionar) $('#add1').onclick = $('#add2').onclick = adicionar;
 }
 function escolherEx(L, todos, espaco, escolher, voltar){
   const f = { fonte:'equipa', cat:'', q:'' };
@@ -773,22 +791,7 @@ function escolherEx(L, todos, espaco, escolher, voltar){
     app.querySelectorAll('#res .exl').forEach(el=>el.onclick=()=>verEx(todos.find(e=>e.id===el.dataset.id)));
     $('#filtros').style.display = f.q ? 'none' : '';
   };
-  const verEx = e=>{
-    shell(e.titulo, `
-      <button class="btn amarelo" id="add1">+ Adicionar ao treino</button>
-      <div class="fig" style="margin-top:12px">${L.desenhar(e)}</div>
-      <div class="leg">${L.LEGENDA}</div>
-      <div class="chips2"><span>${esc(nomeCat(L, e.cat))}${e.sub?' · '+esc(e.sub):''}</span><span>${esc(e.dif)}</span><span>${e.dur} min</span><span>${e.q?'Dá para 1/4':'Só 1/2 campo'}</span>${e.fonte?'<span>Geral</span>':''}</div>
-      <div class="card ficha" style="margin-top:14px">
-        <p><b>Objetivo:</b> ${esc(e.objetivo)}</p><p><b>Atletas:</b> ${esc(e.atletas)}</p><p><b>Espaço:</b> ${esc(e.espaco)}</p><p><b>Material:</b> ${esc(e.material)}</p>
-        <h2 style="margin:16px 0 6px">Descrição</h2><p>${esc(e.descricao)}</p>
-        ${e.rotacao?`<h2 style="margin:16px 0 6px">Rotação</h2><p>${esc(e.rotacao)}</p>`:''}
-        <h2 style="margin:16px 0 6px">Pontos de atenção</h2><ul>${e.pontos.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
-        <h2 style="margin:16px 0 6px">Progressão</h2><p>${esc(e.progressao)}</p>
-      </div>
-      <button class="btn amarelo" id="add2">+ Adicionar ao treino</button>`, render);
-    $('#add1').onclick = $('#add2').onclick = ()=>escolher(e.id);
-  };
+  const verEx = e=>fichaEx(L, e, render, ()=>escolher(e.id));
   const render = ()=>{
     const base = todos.filter(e=>f.fonte==='geral' ? e.fonte : !e.fonte), cats = L.CATEGORIAS.filter(c=>base.some(e=>e.cat===c.id));
     shell('Escolher exercício', `
