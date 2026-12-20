@@ -38,6 +38,16 @@ nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(sa
   background:rgba(7,26,74,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:999px;box-shadow:0 10px 30px rgba(7,26,74,.35)}
 nav button{border:0;background:none;padding:7px 13px 6px;white-space:nowrap;border-radius:22px;font:700 11px var(--in);letter-spacing:.02em;color:rgba(255,255,255,.7);display:flex;flex-direction:column;gap:3px;align-items:center;min-width:64px}
 nav button svg{width:20px;height:20px}
+nav{transition:transform .25s ease}nav.esc{transform:translate(-50%,calc(100% + 30px))}
+.barra-fixa{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(238,242,249,0),var(--bg) 30%)}
+.barra-fixa .btn{max-width:528px;margin:0 auto}
+.falta{border-color:var(--verm)!important;background:#fff0f0!important}
+.resumo{display:flex;align-items:center;gap:12px}.resumo .info{flex:1;min-width:0}.resumo .meta{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-btn{border:0;border-radius:999px;padding:8px 14px;background:#f3f5fa;color:var(--navy);font:700 14px var(--in)}
+.atl{display:block;color:var(--mut);font-size:12px;margin-top:3px;line-height:1.35}
+.pesq-wrap{display:flex;gap:8px;margin-bottom:10px}.pesq-wrap input{margin:0}
+.pesq-wrap .fil{flex:none;padding:0 14px}
+.preview-t{font-size:14px;margin:4px 0 0;padding-left:18px}.preview-t li{margin:2px 0}
 nav button.on{background:var(--amarelo);color:var(--navy)}
 h2{font:700 12px var(--in);text-transform:uppercase;letter-spacing:.16em;color:var(--mut);margin:26px 4px 10px;display:flex;align-items:center;gap:8px}
 .card{background:#fff;border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(7,26,74,.04),0 6px 18px rgba(7,26,74,.06)}
@@ -127,7 +137,7 @@ textarea{min-height:76px;resize:vertical}
 .vazio{color:var(--mut);text-align:center;padding:28px 16px;font-size:15px}
 .topo{display:flex;justify-content:space-between;align-items:center}
 .aviso{background:#fff6d1;color:#6b5400;border-radius:14px;padding:11px 14px;font-size:14px;font-weight:500;margin-bottom:12px}
-#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 18px;border-radius:999px;font:600 14px var(--in);display:none;z-index:9;box-shadow:0 8px 24px rgba(7,26,74,.35)}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 32px);text-align:center;background:var(--navy);color:#fff;padding:11px 18px;border-radius:999px;font:600 14px var(--in);display:none;z-index:9;box-shadow:0 8px 24px rgba(7,26,74,.35)}
 .galeria{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 8px;scrollbar-width:none}
 .galeria::-webkit-scrollbar{display:none}
 .galeria figure{margin:0;flex:0 0 82%;scroll-snap-align:center}
@@ -225,7 +235,7 @@ const ordPos = a => { const i = POS.indexOf((a.posicoes||[])[0]); return i<0 ? 9
 const porPos = (a,b) => ordPos(a)-ordPos(b) || porNome(a,b);
 const num = a => a.numero!=null && a.numero!=='' ? ` <small class="num">#${a.numero}</small>` : '';
 const posTxt = a => (a.posicoes||[]).join(' · ');
-function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none',2200); }
+function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none', m.length>40?4500:2600); }
 
 // ---------- dados (Supabase ou modo demo local) ----------
 const PLANTEL_DEMO = Array.from({length:33},(_,i)=>["Atleta "+(i+1), i+1]);
@@ -287,21 +297,53 @@ const db = {
 // ---------- estado / navegação ----------
 let tab = 'jogos';
 const app = $('#app');
-function shell(titulo, corpo, voltar){
+// Proteção de formulários: se houver alterações por gravar, pergunta antes de sair.
+let guardForm = null;
+function podeSair(){
+  if(guardForm && guardForm() && !confirm('Sair sem guardar? O que fizeste perde-se.')) return false;
+  guardForm = null; return true;
+}
+let voltarAtual = null;
+function shell(titulo, corpo, voltar, opt={}){
+  const sai = opt.sai, semNav = opt.semNav;
+  voltarAtual = voltar ? ()=>{ if(sai && !podeSair()) return; voltar(); } : null;
   app.innerHTML = `
   <header>${voltar?`<button id="voltar">‹</button>`:`<img src="${LOGO}" alt="">`}<div class="tt"><small>C.D.P. S. JOÃO DE PONTE</small><h1>${esc(titulo)}</h1></div>
     ${!voltar && !DEMO ? `<button id="sair">Sair</button>`:''}</header>
   <main>${DEMO?`<div class="aviso">Modo demonstração: os dados ficam só neste telemóvel.</div>`:''}${corpo}</main>
   <nav><button data-t="jogos" class="${tab==='jogos'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Jogos</button><button data-t="plantel" class="${tab==='plantel'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 8M22 21c0-3-2-5-4-5.5"/></svg>Plantel</button><button data-t="treinos" class="${tab==='treinos'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/></svg>Treinos</button>${DEMO?'':`<button data-t="treinadores" class="${tab==='treinadores'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Treinadores</button>`}</nav>`;
-  app.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; ({jogos:vJogos,plantel:vPlantel,treinos:vExercicios,treinadores:vTreinadores})[tab](); });
-  if(voltar) $('#voltar').onclick = voltar;
+  if(semNav) app.querySelector('nav').remove();
+  app.querySelectorAll('nav button').forEach(b=>b.onclick=()=>irPara(b.dataset.t));
+  if(voltar) $('#voltar').onclick = voltarAtual;
   const s=$('#sair'); if(s) s.onclick = async()=>{ await sb.auth.signOut(); vLogin(); };
   window.scrollTo(0,0);
 }
+function irPara(t){
+  if(!podeSair()) return;
+  tab=t;
+  ({jogos:vJogos,plantel:vPlantel,treinos:vExercicios,treinadores:vTreinadores})[tab]();
+}
+// Botão / gesto "voltar" do telemóvel: faz o mesmo que a seta ‹ da app (e não fecha a app).
+history.replaceState({conv:0}, '');
+history.pushState({conv:1}, '');
+addEventListener('popstate', ()=>{
+  if(voltarAtual){ history.pushState({conv:1}, ''); voltarAtual(); return; }
+  if(tab!=='jogos' && $('nav')){ history.pushState({conv:1}, ''); irPara('jogos'); return; }
+  history.back(); // no ecrã inicial: sai da app
+});
+// A barra de baixo esconde-se ao descer a página e volta ao subir.
+let ultimoY = 0;
+addEventListener('scroll', ()=>{
+  const y = scrollY, n = $('nav'); if(!n) return;
+  if(y > ultimoY + 6 && y > 80) n.classList.add('esc');
+  else if(y < ultimoY - 6 || y < 80) n.classList.remove('esc');
+  ultimoY = y;
+}, { passive:true });
 async function seguro(fn){ try{ return await fn(); }catch(e){ toast('Erro: '+e.message); throw e; } }
 
 // ---------- login ----------
 function vLogin(msg){
+  voltarAtual = null; guardForm = null;
   app.innerHTML = `<div id="login"><img src="${LOGO}" alt=""><h1>Convocatórias</h1><p>${EQUIPA} · C.D.P. S. João de Ponte</p>
   <button class="btn google" id="ent"><svg width="22" height="22" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Entrar com Google</button>
   <div class="ou"><span>ou com email</span></div>
@@ -364,81 +406,113 @@ async function vJogos(){
   app.querySelectorAll('.jogo,.jogo-h').forEach(el=>el.onclick=()=>vDetalhe(cs.find(c=>c.id==el.dataset.id)));
 }
 
-// ---------- formulário do fim de semana (2 jogos no mesmo ecrã) ----------
+// ---------- formulário do fim de semana (1 ou 2 jogos no mesmo ecrã) ----------
 const vazio = () => ({ data:'', hora:'', local:'', adversario:'', equipamento:'', observacoes:'', sel:new Set() });
 const diaCurto = (j,i) => j.data ? (t=>t.charAt(0).toUpperCase()+t.slice(1,3))(dt(j.data).toLocaleDateString('pt-PT',{weekday:'long'})) : `Jogo ${i+1}`;
+const CAMPOS_JOGO = [['adversario','adversário'],['data','data'],['hora','concentração'],['local','local'],['equipamento','equipamento']];
+const jogoVazio = j => !j.id && !j.sel.size && ['adversario','data','hora','local','equipamento','observacoes'].every(k=>!j[k]);
 async function vForm(c){
   const [atletas, todas] = await seguro(()=>Promise.all([db.atletas(), db.convocatorias()]));
   let jogos;
   if(c){ const grupo = c.grupo ? todas.filter(x=>x.grupo===c.grupo) : [c];
     jogos = grupo.sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora)).map(x=>({...x, sel:new Set(x.convocados.map(a=>a.id))})); }
-  else jogos = [vazio(), vazio()];
+  else jogos = [vazio()];
+  jogos.forEach(j=>{ j.fechado = !!j.id; j.falta = []; });
   const grupoId = c?.grupo || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
   const removidos = [];
   let filtro = 'todos';
   const ro = j => j.id && passado(j);
+  const foto = () => JSON.stringify(jogos.map(j=>({...j, sel:[...j.sel].sort(), fechado:0, falta:0})));
+  const orig = foto();
+  guardForm = () => { if($('.jf')) lerCampos(); return foto()!==orig || removidos.length>0; };
 
+  function faltas(j){
+    const f = CAMPOS_JOGO.filter(([k])=>!j[k]).map(([k])=>k);
+    if(j.data && j.data<hoje() && !f.includes('data')) f.push('data');
+    return f;
+  }
+  function msgFalta(j,i){
+    const nomes = CAMPOS_JOGO.filter(([k])=>j.falta.includes(k) && (k!=='data' || !j.data)).map(([,n])=>n);
+    const txt = [nomes.length ? 'falta '+nomes.join(', ') : '', j.data && j.data<hoje() ? 'a data já passou' : ''].filter(Boolean).join('; ');
+    return (jogos.length>1 ? `Jogo ${i+1}: ` : '') + txt;
+  }
   function cartaoForm(j,i){
-    const d = ro(j) ? 'disabled' : '';
+    if(ro(j) || j.fechado) return `<div class="card jf" data-i="${i}"><div class="jogo resumo" style="padding:0;cursor:default">
+      <div class="dia"><em>${diaSem(j.data)}</em><b>${dt(j.data).getDate()}</b><small>${mesCurto(j.data)}</small></div>
+      <div class="info"><div class="adv"><span>vs</span>${esc(j.adversario)}</div>
+      <div class="meta">${hhmm(j.hora)} · ${esc(j.local)} · ${EQUIP[j.equipamento]||''}</div>
+      ${ro(j)?'<div class="meta">Jogo já realizado: só leitura.</div>':''}</div>
+      ${ro(j)?'':`<button class="mini-btn abrir" data-i="${i}">Editar</button>`}</div></div>`;
+    const fl = k => j.falta.includes(k) ? 'falta' : '';
     return `<div class="card jf" data-i="${i}">
       <div class="topo"><b><span>Jogo ${i+1}</span>${j.data?fmtLongo(j.data):''}</b>
-        ${jogos.length>1 && !ro(j) ? `<button class="icon rmj" data-i="${i}" aria-label="Remover jogo">✕</button>`:''}</div>
-      ${ro(j)?'<div class="aviso" style="margin-top:8px">Jogo já realizado: só leitura.</div>':''}
-      <label>Adversário</label><input data-k="adversario" value="${esc(j.adversario)}" ${d}>
-      <div class="row"><div><label>Data</label><input data-k="data" type="date" ${ro(j)?'':`min="${hoje()}"`} value="${j.data}" ${d}></div>
-      <div><label>Concentração</label><input data-k="hora" type="time" value="${hhmm(j.hora)}" ${d}></div></div>
-      <label>Local</label><input data-k="local" value="${esc(j.local)}" ${d}>
+        ${jogos.length>1 ? `<button class="icon rmj" data-i="${i}" aria-label="Remover jogo">✕</button>`:''}</div>
+      <label>Adversário</label><input data-k="adversario" class="${fl('adversario')}" value="${esc(j.adversario)}">
+      <div class="row"><div><label>Data</label><input data-k="data" class="${fl('data')}" type="date" min="${hoje()}" value="${j.data}"></div>
+      <div><label>Concentração</label><input data-k="hora" class="${fl('hora')}" type="time" value="${hhmm(j.hora)}"></div></div>
+      <label>Local</label><input data-k="local" class="${fl('local')}" value="${esc(j.local)}">
       <label>Equipamento</label>
-      <div class="seg">${['verde','azul','ambos'].map(e=>`<button data-e="${e}" class="${j.equipamento===e?'on':''}" ${d}>${e==='ambos'?'<i style="background:#1e9e4a"></i><i style="background:#2f6fdc;margin-left:-8px"></i>Ambos':`<i style="background:${e==='verde'?'#1e9e4a':'#2f6fdc'}"></i>${EQUIP[e]}`}</button>`).join('')}</div>
-      <label>Observações (opcional)</label><textarea data-k="observacoes" ${d}>${esc(j.observacoes)}</textarea>
+      <div class="seg ${fl('equipamento')}" style="border:2px solid transparent">${['verde','azul','ambos'].map(e=>`<button data-e="${e}" class="${j.equipamento===e?'on':''}">${e==='ambos'?'<i style="background:#1e9e4a"></i><i style="background:#2f6fdc;margin-left:-8px"></i>Ambos':`<i style="background:${e==='verde'?'#1e9e4a':'#2f6fdc'}"></i>${EQUIP[e]}`}</button>`).join('')}</div>
+      <label>Observações (opcional)</label><textarea data-k="observacoes">${esc(j.observacoes)}</textarea>
+      <button class="btn sec feito" data-i="${i}" style="padding:11px;font-size:17px">Feito ✓</button>
     </div>`;
   }
-  function lerCampos(){ app.querySelectorAll('.jf').forEach(el=>{ const j=jogos[+el.dataset.i]; if(ro(j)) return;
+  function lerCampos(){ app.querySelectorAll('.jf').forEach(el=>{ const j=jogos[+el.dataset.i]; if(!j || ro(j)) return;
     el.querySelectorAll('[data-k]').forEach(inp=>j[inp.dataset.k]=inp.value.trim()); }); }
   function estado(a){ return jogos.map(j=>j.sel.has(a.id)); }
   function passaFiltro(a){ const s=estado(a), n=s.filter(Boolean).length;
     if(filtro==='todos') return true; if(filtro==='nenhum') return n===0;
     if(filtro==='ambos') return jogos.length>1 && n===jogos.length; return s[+filtro]; }
+  const irParaCartao = i => app.querySelector(`.jf[data-i="${i}"]`)?.scrollIntoView({block:'start'});
 
   function render(){
     const nomes = jogos.map(diaCurto);
     const ambos = jogos.length>1 ? atletas.filter(a=>estado(a).every(Boolean)).length : 0;
     const nenhum = atletas.filter(a=>!estado(a).some(Boolean)).length;
     const filtros = [['todos','Todos',atletas.length], ...jogos.map((j,i)=>[String(i),nomes[i],j.sel.size]), ...(jogos.length>1?[['ambos','Ambos',ambos]]:[]), ['nenhum','Nenhum',nenhum]];
+    const contagem = jogos.length>1 ? jogos.map((j,i)=>`${nomes[i]} ${j.sel.size}`).join(' · ') : `${jogos[0].sel.size} convocados`;
     shell(c?'Editar fim de semana':'Nova convocatória', `
       ${jogos.map(cartaoForm).join('')}
-      ${jogos.length<2?'<button class="btn sec" id="addj">+ Adicionar 2.º jogo</button>':''}
+      ${jogos.length<2?'<button class="btn sec" id="addj" style="margin-top:0">+ Adicionar 2.º jogo</button>':''}
       <div class="sticky-bar" style="flex-wrap:wrap;gap:6px;justify-content:flex-start">
         ${filtros.map(([k,t,n])=>`<button class="fil ${filtro===k?'on':''}" data-f="${k}">${esc(t)} <b>${n}</b></button>`).join('')}
       </div>
       <div class="lista-at">${atletas.filter(passaFiltro).map(a=>{ const s=estado(a);
         return `<div class="at2 ${jogos.length>1&&s.every(Boolean)?'dois':''}"><span class="nome">${esc(a.nome)}${num(a)}<small class="pos">${esc(posTxt(a))}</small></span>
         ${jogos.map((j,i)=>`<button class="tg ${s[i]?'on':''}" data-a="${a.id}" data-i="${i}" ${ro(j)?'disabled':''}>${esc(nomes[i])}</button>`).join('')}</div>`; }).join('') || '<div class="vazio">Ninguém.</div>'}</div>
-      <button class="btn" id="guardar">Guardar ${jogos.length>1?'os 2 jogos':''}</button>`,
-      ()=> c ? vDetalhe(c) : vJogos());
+      <div class="barra-fixa"><button class="btn" id="guardar" style="margin:0">Guardar · ${esc(contagem)}</button></div>`,
+      ()=> c ? vDetalhe(c) : vJogos(), { sai:true, semNav:true });
     app.querySelectorAll('.jf').forEach(el=>{ const j=jogos[+el.dataset.i];
-      el.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ j.equipamento=b.dataset.e; el.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b)); });
-      el.querySelector('[data-k="data"]').onchange=()=>{ lerCampos(); const y=scrollY; render(); scrollTo(0,y); };
+      el.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ j.equipamento=b.dataset.e; el.querySelector('.seg').classList.remove('falta'); el.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b)); });
+      el.querySelectorAll('[data-k]').forEach(inp=>inp.addEventListener('input',()=>inp.classList.remove('falta')));
+      const d=el.querySelector('[data-k="data"]'); if(d) d.onchange=()=>{ lerCampos(); const y=scrollY; render(); scrollTo(0,y); };
     });
-    app.querySelectorAll('.rmj').forEach(b=>b.onclick=()=>{ if(!confirm('Remover este jogo?')) return; lerCampos(); const [j]=jogos.splice(+b.dataset.i,1); if(j.id) removidos.push(j.id); filtro='todos'; render(); });
-    const add=$('#addj'); if(add) add.onclick=()=>{ lerCampos(); jogos.push(vazio()); render(); };
+    app.querySelectorAll('.feito').forEach(b=>b.onclick=()=>{ lerCampos(); const i=+b.dataset.i, j=jogos[i]; j.falta=faltas(j);
+      if(j.falta.length){ render(); app.querySelector(`.jf[data-i="${i}"] .falta`)?.scrollIntoView({block:'center'}); return toast(msgFalta(j,i)); }
+      j.fechado=true; render(); irParaCartao(i); });
+    app.querySelectorAll('.abrir').forEach(b=>b.onclick=()=>{ lerCampos(); const i=+b.dataset.i; jogos[i].fechado=false; render(); irParaCartao(i); });
+    app.querySelectorAll('.rmj').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; lerCampos(); if(!jogoVazio(jogos[i]) && !confirm('Remover este jogo?')) return; const [j]=jogos.splice(i,1); if(j.id) removidos.push(j.id); filtro='todos'; render(); });
+    const add=$('#addj'); if(add) add.onclick=()=>{ lerCampos(); const n=vazio(); n.fechado=false; n.falta=[]; jogos.push(n); render(); irParaCartao(jogos.length-1); };
     app.querySelectorAll('.fil').forEach(b=>b.onclick=()=>{ lerCampos(); filtro=b.dataset.f; const y=scrollY; render(); scrollTo(0,y); });
     app.querySelectorAll('.tg').forEach(b=>b.onclick=()=>{ lerCampos(); const s=jogos[+b.dataset.i].sel, id=+b.dataset.a; s.has(id)?s.delete(id):s.add(id); const y=scrollY; render(); scrollTo(0,y); });
     $('#guardar').onclick = guardar;
   }
   async function guardar(){
     lerCampos();
+    // um 2.º jogo deixado em branco é ignorado
+    for(let i=jogos.length-1; i>=0 && jogos.length>1; i--) if(jogoVazio(jogos[i])) jogos.splice(i,1);
+    jogos.forEach(j=>{ j.falta = ro(j) ? [] : faltas(j); });
+    const mau = jogos.findIndex(j=>j.falta.length);
+    if(mau>=0){ jogos[mau].fechado=false; filtro='todos'; render();
+      app.querySelector(`.jf[data-i="${mau}"] .falta`)?.scrollIntoView({block:'center'});
+      return toast(msgFalta(jogos[mau], mau)); }
     const editaveis = jogos.filter(j=>!ro(j));
-    for(const [i,j] of jogos.entries()){ if(ro(j)) continue;
-      const falta=[!j.adversario&&'adversário',!j.data&&'data',!j.hora&&'concentração',!j.local&&'local',!j.equipamento&&'equipamento'].filter(Boolean);
-      if(falta.length) return toast(`Jogo ${i+1} – falta: ${falta.join(', ')}`);
-      if(j.data<hoje()) return toast(`Jogo ${i+1}: a data já passou.`);
-    }
     $('#guardar').disabled=true;
     try{
       for(const id of removidos) await db.apagar(id);
       let primeiro;
       for(const j of editaveis){ j.grupo = jogos.length>1 ? grupoId : null; const id = await db.guardar(j,[...j.sel]); j.id=id; primeiro ??= id; }
+      guardForm = null;
       toast('Guardado');
       const cs = await db.convocatorias(); vDetalhe(cs.find(x=>x.id==(c?.id && !removidos.includes(c.id) ? c.id : primeiro)) || cs[0]);
     }catch(e){ toast('Erro: '+e.message); $('#guardar').disabled=false; }
@@ -509,6 +583,9 @@ function vTitulares(j, voltarA){
   const tits=lista.filter(a=>a.titular);
   let onze = dispor(tits);
   let selId = null;
+  const fotoT = () => JSON.stringify(onze.map(o=>[o.a.id, +o.x.toFixed(3), +o.y.toFixed(3)]));
+  const origT = fotoT();
+  guardForm = () => fotoT()!==origT;
   const voltar=async()=>{ const t=await seguro(()=>db.convocatorias()); vDetalhe(t.find(x=>x.id===voltarA.id)||voltarA); };
   const render=()=>{
     const y0=window.scrollY;
@@ -523,7 +600,7 @@ function vTitulares(j, voltarA){
       <div class="sub">Suplentes · ${banco.length}</div>
       <div class="banco">${banco.map(a=>`<button data-id="${a.id}"><b class="pb">${esc((a.posicoes||[])[0]||'–')}</b>${esc(a.nome)}</button>`).join('')||'<span style="color:var(--mut)">Todos no campo.</span>'}</div>
       <button class="btn" id="gravarTit" style="margin-top:18px">Gravar</button>
-      ${onze.length?'<button class="btn sec" id="limparTit">Limpar campo</button>':''}`, voltar);
+      ${onze.length?'<button class="btn sec" id="limparTit">Limpar campo</button>':''}`, voltar, { sai:true });
     window.scrollTo(0,y0);
     const campo=app.querySelector('.campo');
     campo.querySelectorAll('.tk').forEach(el=>{
@@ -543,7 +620,7 @@ function vTitulares(j, voltarA){
         const l=lugarLivre(onze,(a.posicoes||[])[0]); onze.push({a, x:l[1], y:l[2]}); }
       render(); });
     const tr=$('#tirar'); if(tr) tr.onclick=()=>{ onze=onze.filter(o=>o.a.id!==selId); selId=null; render(); };
-    $('#gravarTit').onclick=async()=>{ await seguro(()=>db.guardarTitulares(j.id, onze.map(o=>({id:o.a.id, x:+o.x.toFixed(3), y:+o.y.toFixed(3)})))); toast('Guardado'); voltar(); };
+    $('#gravarTit').onclick=async()=>{ await seguro(()=>db.guardarTitulares(j.id, onze.map(o=>({id:o.a.id, x:+o.x.toFixed(3), y:+o.y.toFixed(3)})))); guardForm = null; toast('Guardado'); voltar(); };
     const lp=$('#limparTit'); if(lp) lp.onclick=()=>{ onze=[]; selId=null; render(); };
   };
   render();
@@ -577,7 +654,7 @@ async function gerais(){
   if(r.error){ if(/exercicios_gerais|does not exist|schema cache/i.test(r.error.message)) return []; chk(r); }
   return GER = r.data.map(x=>x.dados);
 }
-const filtroEx = { cat:'', sub:'', esp:'', est:'', prio:false };
+const filtroEx = { cat:'', sub:'', esp:'', est:'', prio:false, q:'' };
 const nomeCat = (L, id) => (L.CATEGORIAS.find(c=>c.id===id)||{}).nome || id;
 const estrelasTxt = n => n ? '★'.repeat(n) + '☆'.repeat(5-n) : '';
 function passaEx(e, av){
@@ -591,6 +668,17 @@ function passaEx(e, av){
   if(f.est && f.est!=='0' && n!==+f.est) return false;
   return true;
 }
+// Pesquisa tolerante: sem acentos, ignora palavras pequenas e junta palavras da mesma família (sair = saída = construção…).
+const normTxt = x => String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const SINONIMOS = [['sair','saida','saidas','construcao','construir'],['jogar','jogo','jogos'],['cabeca','cabeceamento','cabecear','cabeceio'],
+  ['cruzar','cruzamento','cruzamentos'],['rematar','remate','finalizacao','finalizar'],['passe','passar','passes'],['receber','rececao'],
+  ['conduzir','conducao'],['pressao','pressionar','pressiona'],['defender','defesa','defensiva','defensivo','defende'],['atacar','ataque','ofensiva','ofensivo','ataca'],
+  ['transicao','transicoes'],['rondo','rondos'],['guarda-redes','guarda redes'],['aquecer','aquecimento'],['drible','driblar','1x1']];
+const PEQUENAS = new Set(['a','o','as','os','de','da','do','das','dos','e','em','no','na','com','para','um','uma']);
+const termosPesq = q => normTxt(q).replace(/\bsair (a|com) (jogar|bola)\b/g,'sair').replace(/\bsaida de bola\b/g,'saida').split(/\s+/).filter(w=>w && !PEQUENAS.has(w))
+  .map(w=>SINONIMOS.find(g=>g.some(x=>x===w || (w.length>3 && x.startsWith(w)))) || [w]);
+const procura = (L, e, termos) => { const t = normTxt([e.titulo, e.sub, nomeCat(L, e.cat), e.objetivo, e.descricao].join(' ')); return termos.every(g=>g.some(w=>t.includes(w))); };
+let filtrosAbertos = false;
 async function vExercicios(){
   tab='treinos';
   if(fonteEx==='montar') return vTreinosLista();
@@ -599,35 +687,47 @@ async function vExercicios(){
     const y0 = scrollY, geral = fonteEx==='geral', TODOS = geral ? G : L.EXERCICIOS;
     const CATS = L.CATEGORIAS.filter(c=>!geral || TODOS.some(e=>e.cat===c.id));
     if(filtroEx.cat && !CATS.some(c=>c.id===filtroEx.cat)){ filtroEx.cat=''; filtroEx.sub=''; }
-    const lista = TODOS.filter(e=>passaEx(e, av));
     const cat = CATS.find(c=>c.id===filtroEx.cat);
     const chip = (k, v, t) => `<button class="fil ${filtroEx[k]===v?'on':''}" data-k="${k}" data-v="${esc(v)}">${t}</button>`;
     const nAval = TODOS.filter(e=>av[e.id]?.estrelas || av[e.id]?.feedback).length;
+    const nAtivos = [filtroEx.cat, filtroEx.sub, filtroEx.esp, filtroEx.est, filtroEx.prio].filter(Boolean).length;
     shell(geral ? 'Biblioteca geral' : 'Exercícios', `
       <div class="seg" style="margin-bottom:10px">${[['equipa','Da equipa'],['geral','Geral'],['montar','Montar treino']].map(([v,t])=>`<button data-fonte="${v}" class="${fonteEx===v?'on':''}">${t}</button>`).join('')}</div>
       ${geral ? `<div style="color:var(--mut);font-size:13px;margin:-2px 0 10px">Exercícios da biblioteca do clube, adaptados ao nosso contexto (1 GR, até 10 bolas, 1/4 ou 1/2 campo).</div>` : ''}
       ${geral && !G.length ? `<div class="card vazio">A biblioteca geral ainda não está no Supabase.</div>` : `
-      <div class="filtros">
+      <div class="pesq-wrap"><input id="pesqB" type="search" placeholder="Pesquisar (ex.: sair a jogar, cabeça)" value="${esc(filtroEx.q)}">
+        <button class="fil ${nAtivos||filtrosAbertos?'on':''}" id="tfil">Filtros${nAtivos?` <b>${nAtivos}</b>`:''}</button></div>
+      ${filtrosAbertos ? `<div class="filtros">
         <div class="rolo">${chip('cat','','Todas')}${CATS.map(c=>chip('cat',c.id,esc(c.nome))).join('')}</div>
         ${cat?.subs ? `<div class="rolo">${chip('sub','','Todas')}${cat.subs.map(s=>chip('sub',s,esc(s))).join('')}</div>` : ''}
         <div class="seg">${[['','Todos'],['q','1/4 (segunda)'],['m','Só 1/2']].map(([v,t])=>`<button data-esp="${v}" class="${filtroEx.esp===v?'on':''}">${t}</button>`).join('')}</div>
         <div class="rolo">${chip('est','','Todas ★')}${[5,4,3,2,1].map(n=>chip('est',String(n),n+'★')).join('')}${chip('est','0','Sem nota')}<button class="fil ${filtroEx.prio?'on':''}" id="fprio">Prioridades</button></div>
-      </div>
-      <h2>${filtroEx.cat ? esc(nomeCat(L, filtroEx.cat)) : 'Todos'} <span class="pill">${lista.length}</span></h2>
-      ${lista.map(e=>{ const a = av[e.id]||{};
-        return `<div class="card exl" data-id="${e.id}"><div class="thumb">${L.desenhar(e)}</div><div class="info">
-          <b>${esc(e.titulo)}${e.prio?'<span class="tag">Prioridade</span>':''}</b>
-          <small>${esc(e.sub || nomeCat(L, e.cat))} · ${e.dur} min · ${e.q?'1/4':'1/2'}</small>
-          <div class="est ${a.estrelas?'':'v'}">${a.estrelas ? estrelasTxt(a.estrelas) : 'sem nota'}${a.feedback?' · 💬':''}</div></div></div>`; }).join('') || '<div class="card vazio">Nenhum exercício com estes filtros.</div>'}
+        ${nAtivos?'<button class="fil" id="limparF" style="align-self:flex-start">Limpar filtros</button>':''}
+      </div>` : ''}
+      <div id="lstB"></div>
       <button class="btn sec" id="exportar">Copiar avaliações para o Claude</button>
       <div style="text-align:center;color:var(--mut);font-size:13px;margin-top:8px">${nAval} de ${TODOS.length} exercícios avaliados</div>`}`);
     scrollTo(0, y0);
     app.querySelectorAll('[data-fonte]').forEach(b=>b.onclick=()=>{ fonteEx=b.dataset.fonte; fonteEx==='montar' ? vTreinosLista() : render(); });
-    if(geral && !G.length) return scrollTo(0, y0);
+    if(geral && !G.length) return;
+    const desenhaLista = ()=>{
+      const termos = termosPesq(filtroEx.q);
+      const lista = TODOS.filter(e=>passaEx(e, av) && (!termos.length || procura(L, e, termos)));
+      $('#lstB').innerHTML = `<h2>${filtroEx.q ? 'Pesquisa' : filtroEx.cat ? esc(nomeCat(L, filtroEx.cat)) : 'Todos'} <span class="pill">${lista.length}</span></h2>
+      ${lista.map(e=>{ const a = av[e.id]||{};
+        return `<div class="card exl" data-id="${e.id}"><div class="thumb">${L.desenhar(e)}</div><div class="info">
+          <b>${esc(e.titulo)}${e.prio?'<span class="tag">Prioridade</span>':''}</b>
+          <small>${esc(e.sub || nomeCat(L, e.cat))} · ${e.dur} min · ${e.q?'1/4':'1/2'}</small>
+          <div class="est ${a.estrelas?'':'v'}">${a.estrelas ? estrelasTxt(a.estrelas) : 'sem nota'}${a.feedback?' · 💬':''}</div></div></div>`; }).join('') || '<div class="card vazio">Nenhum exercício com esta pesquisa ou filtros.</div>'}`;
+      app.querySelectorAll('#lstB .exl').forEach(el=>el.onclick=()=>vExercicio(TODOS.find(e=>e.id===el.dataset.id), L, av));
+    };
+    desenhaLista();
+    $('#pesqB').oninput = e=>{ filtroEx.q = e.target.value; desenhaLista(); };
+    $('#tfil').onclick=()=>{ filtrosAbertos=!filtrosAbertos; render(); };
+    const lf=$('#limparF'); if(lf) lf.onclick=()=>{ Object.assign(filtroEx, { cat:'', sub:'', esp:'', est:'', prio:false }); render(); };
     app.querySelectorAll('.fil[data-k]').forEach(b=>b.onclick=()=>{ filtroEx[b.dataset.k]=b.dataset.v; if(b.dataset.k==='cat') filtroEx.sub=''; render(); });
     app.querySelectorAll('[data-esp]').forEach(b=>b.onclick=()=>{ filtroEx.esp=b.dataset.esp; render(); });
-    $('#fprio').onclick=()=>{ filtroEx.prio=!filtroEx.prio; render(); };
-    app.querySelectorAll('.exl').forEach(el=>el.onclick=()=>vExercicio(TODOS.find(e=>e.id===el.dataset.id), L, av));
+    const fp=$('#fprio'); if(fp) fp.onclick=()=>{ filtroEx.prio=!filtroEx.prio; render(); };
     $('#exportar').onclick=()=>exportarAval(L, av, G);
   };
   render();
@@ -650,15 +750,7 @@ function vExercicio(e, L, av){
     <div class="leg">${L.LEGENDA}</div>
     <div class="leg"><span><i style="background:#ff7a1a"></i>ataca</span><span><i style="background:#1f6fe5"></i>defende / sai</span><span><i style="background:#ffd400"></i>apoio</span><span><i style="background:#151515"></i>GR</span><span><i style="background:#fff"></i>treinador</span></div>
     <div class="chips2">${e.prio?'<span class="am">Prioridade</span>':''}<span>${esc(nomeCat(L, e.cat))}${e.sub?' · '+esc(e.sub):''}</span><span>${esc(e.dif)}</span><span>${e.dur} min</span><span>${e.q?'Dá para 1/4':'Só 1/2 campo'}</span><span>${esc(e.momento)}</span></div>
-    <div class="card" style="margin-top:14px">
-      <label style="margin-top:0;text-align:center">A tua nota</label>
-      <div class="estrelas">${[1,2,3,4,5].map(n=>`<button data-n="${n}" class="${(a.estrelas||0)>=n?'on':''}" aria-label="${n} estrelas">★</button>`).join('')}</div>
-      <label>Feedback para o Claude</label>
-      <textarea id="fb" placeholder="O que correu bem ou mal, o que mudar…">${esc(a.feedback||'')}</textarea>
-      <button class="btn" id="gfb">Guardar feedback</button>
-      ${a.atualizado_em?`<div style="color:var(--mut);font-size:12px;margin-top:8px;text-align:center">Última alteração: ${new Date(a.atualizado_em).toLocaleDateString('pt-PT')}${a.atualizado_por?' · '+esc(a.atualizado_por.split('@')[0]):''}</div>`:''}
-    </div>
-    <div class="card ficha">
+    <div class="card ficha" style="margin-top:14px">
       <p><b>Objetivo:</b> ${esc(e.objetivo)}</p>
       <p><b>Atletas:</b> ${esc(e.atletas)}</p>
       <p><b>Espaço:</b> ${esc(e.espaco)} ${e.q?'Dá para 1/4.':esc(e.qNota||'Não dá em 1/4.')}</p>
@@ -668,6 +760,14 @@ function vExercicio(e, L, av){
       <h2 style="margin:16px 0 6px">Pontos de atenção</h2><ul>${e.pontos.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
       <h2 style="margin:16px 0 6px">Progressão</h2><p>${esc(e.progressao)}</p>
       ${e.fonte?`<p style="color:var(--mut);font-size:13px;margin-top:14px">Biblioteca geral · adaptado da biblioteca do clube</p>`:''}
+    </div>
+    <div class="card">
+      <label style="margin-top:0;text-align:center">A tua nota</label>
+      <div class="estrelas">${[1,2,3,4,5].map(n=>`<button data-n="${n}" class="${(a.estrelas||0)>=n?'on':''}" aria-label="${n} estrelas">★</button>`).join('')}</div>
+      <label>Feedback para o Claude</label>
+      <textarea id="fb" placeholder="O que correu bem ou mal, o que mudar…">${esc(a.feedback||'')}</textarea>
+      <button class="btn" id="gfb">Guardar feedback</button>
+      ${a.atualizado_em?`<div style="color:var(--mut);font-size:12px;margin-top:8px;text-align:center">Última alteração: ${new Date(a.atualizado_em).toLocaleDateString('pt-PT')}${a.atualizado_por?' · '+esc(a.atualizado_por.split('@')[0]):''}</div>`:''}
     </div>`, voltar);
   app.querySelectorAll('.estrelas button').forEach(b=>b.onclick=async()=>{
     const n = +b.dataset.n, novo = a.estrelas===n ? null : n;
@@ -692,7 +792,7 @@ const treinosDb = {
     return r.data;
   },
   async gravar(t){
-    if(DEMO){ const l = JSON.parse(localStorage.getItem('conv_treinos') || '[]'); if(!t.id) t.id = String(Date.now()); const i = l.findIndex(x=>x.id===t.id); i<0 ? l.push(t) : l[i]=t; localStorage.setItem('conv_treinos', JSON.stringify(l)); return t; }
+    if(DEMO){ const l = JSON.parse(localStorage.getItem('conv_treinos') || '[]'); if(!t.id) t.id = String(Date.now()) + Math.random().toString(36).slice(2, 6); const i = l.findIndex(x=>x.id===t.id); i<0 ? l.push(t) : l[i]=t; localStorage.setItem('conv_treinos', JSON.stringify(l)); return t; }
     const { id, ...campos } = t, r = id ? await sb.from('treinos').update(campos).eq('id', id).select().single() : await sb.from('treinos').insert(campos).select().single();
     chk(r); return r.data;
   },
@@ -710,20 +810,25 @@ async function vTreinosLista(){
   shell('Montar treino', `
     <div class="seg" style="margin-bottom:12px">${[['equipa','Da equipa'],['geral','Geral'],['montar','Montar treino']].map(([v,t])=>`<button data-fonte="${v}" class="${fonteEx===v?'on':''}">${t}</button>`).join('')}</div>
     <button class="btn amarelo" id="novo"><span style="font-size:24px;line-height:0">+</span> Novo treino</button>
+    <button class="btn sec" id="colar">Colar treinos do Claude</button>
     <h2>Treinos gravados <span class="pill">${lista.length}</span></h2>
     ${lista.map(t=>{ const m = minTotal(t); return `<div class="card exl" data-id="${esc(t.id)}"><div class="info"><b>${esc(dataTxt(t.data))}${t.hora?' · '+esc(t.hora.slice(0,5)):''}</b>
       <small>${t.espaco==='q'?'1/4':'1/2'} campo · ${(t.blocos||[]).length} blocos · <span style="${m>75?'color:#d32f2f;font-weight:700':''}">${m} min</span></small>
       ${t.objetivo?`<div class="est">${esc(t.objetivo)}</div>`:''}</div></div>`; }).join('') || '<div class="card vazio">Ainda não há treinos gravados.</div>'}`);
   app.querySelectorAll('[data-fonte]').forEach(b=>b.onclick=()=>{ fonteEx=b.dataset.fonte; vExercicios(); });
+  $('#colar').onclick=()=>vColarTreinos();
   $('#novo').onclick=()=>vTreino({ data:new Date().toISOString().slice(0,10), hora:'', espaco:'m', objetivo:'', notas:'', blocos:[] });
   app.querySelectorAll('.exl').forEach(el=>el.onclick=()=>vTreino(JSON.parse(JSON.stringify(lista.find(t=>String(t.id)===el.dataset.id)))));
 }
 async function vTreino(t){
   const { L, todos } = await seguro(()=>exTodos());
+  const origT = JSON.stringify(t);
+  let yT = 0;
+  guardForm = () => { if($('#tdata')) ler(); return JSON.stringify(t)!==origT; };
   const exPorId = id => todos.find(e=>e.id===id);
   const ler = ()=>{ t.data=$('#tdata').value||null; t.hora=$('#thora').value||null; t.objetivo=$('#tobj').value.trim(); t.notas=$('#tnotas').value.trim(); app.querySelectorAll('[data-min]').forEach(i=>t.blocos[+i.dataset.min].min=+i.value||0); };
-  const mini = e => e ? `<div class="thumb">${L.desenhar(e)}</div><div class="info"><b>${esc(e.titulo)}</b><small>${esc(e.sub || nomeCat(L, e.cat))} · ${e.q?'1/4':'1/2'}${e.fonte?' · geral':''}</small></div>` : `<div class="info"><b>Exercício removido</b></div>`;
-  const render = ()=>{
+  const mini = e => e ? `<div class="thumb">${L.desenhar(e)}</div><div class="info"><b>${esc(e.titulo)}</b><small>${esc(e.sub || nomeCat(L, e.cat))} · ${e.q?'1/4':'1/2'}${e.fonte?' · geral':''}</small>${e.atletas?`<small class="atl">Atletas: ${esc(e.atletas)}</small>`:''}</div>` : `<div class="info"><b>Exercício removido</b></div>`;
+  const render = (foco, y = scrollY)=>{
     const m = minTotal(t);
     shell(t.id ? 'Editar treino' : 'Novo treino', `
       <div class="card">
@@ -745,19 +850,70 @@ async function vTreino(t){
       <div style="text-align:center;font-size:18px;font-weight:700;margin:14px 0;${m>75?'color:#d32f2f':''}">Total: ${m} min</div>
       <div class="card"><label style="margin-top:0">Notas</label><textarea id="tnotas" placeholder="Notas do treino…">${esc(t.notas||'')}</textarea></div>
       <button class="btn amarelo" id="gravar">Gravar treino</button>
-      ${t.id?`<button class="btn sec" id="apagar" style="margin-top:10px;color:#d32f2f">Apagar treino</button>`:''}`, ()=>{ fonteEx='montar'; vTreinosLista(); });
-    app.querySelectorAll('[data-ver]').forEach(el=>el.onclick=ev=>{ if(ev.target.closest('[data-rm]')) return; const e = exPorId(el.dataset.ver); if(!e) return; ler(); fichaEx(L, e, render); });
+      ${t.id?`<button class="btn sec" id="apagar" style="margin-top:10px;color:#d32f2f">Apagar treino</button>`:''}`, ()=>{ fonteEx='montar'; vTreinosLista(); }, { sai:true });
+    if(foco!=null) app.querySelectorAll('.bloco')[foco]?.scrollIntoView({block:'center'}); else scrollTo(0, y);
+    const voltarAqui = ()=>render(null, yT);
+    app.querySelectorAll('[data-ver]').forEach(el=>el.onclick=ev=>{ if(ev.target.closest('[data-rm]')) return; const e = exPorId(el.dataset.ver); if(!e) return; ler(); yT=scrollY; fichaEx(L, e, voltarAqui); });
     app.querySelectorAll('#tesp button').forEach(b=>b.onclick=()=>{ ler(); t.espaco=b.dataset.esp; render(); });
     app.querySelectorAll('[data-min]').forEach(i=>i.oninput=()=>{ ler(); const n = minTotal(t), red = n>75; app.querySelectorAll('h2 .pill').forEach(p=>{ p.textContent=n+' min'; p.style.cssText = red?'background:#d32f2f;color:#fff':''; }); const tt = [...app.querySelectorAll('div')].find(d=>d.textContent.startsWith('Total: ')); if(tt){ tt.textContent='Total: '+n+' min'; tt.style.color = red?'#d32f2f':''; } });
     app.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{ ler(); const i=+b.dataset.up; [t.blocos[i-1], t.blocos[i]] = [t.blocos[i], t.blocos[i-1]]; render(); });
     app.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{ ler(); const i=+b.dataset.dn; [t.blocos[i+1], t.blocos[i]] = [t.blocos[i], t.blocos[i+1]]; render(); });
     app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ ler(); const [i,j] = b.dataset.rm.split(':').map(Number); t.blocos[i].ex.splice(j,1); if(!t.blocos[i].ex.length) t.blocos.splice(i,1); render(); });
-    app.querySelectorAll('[data-est]').forEach(b=>b.onclick=()=>{ ler(); escolherEx(L, todos, t.espaco, id=>{ t.blocos[+b.dataset.est].ex.push(id); render(); }, render); });
-    $('#addex').onclick=()=>{ ler(); escolherEx(L, todos, t.espaco, id=>{ t.blocos.push({ min:exPorId(id)?.dur||10, ex:[id] }); render(); }, render); };
+    app.querySelectorAll('[data-est]').forEach(b=>b.onclick=()=>{ ler(); yT=scrollY; escolherEx(L, todos, t.espaco, id=>{ t.blocos[+b.dataset.est].ex.push(id); render(+b.dataset.est); }, voltarAqui); });
+    $('#addex').onclick=()=>{ ler(); yT=scrollY; escolherEx(L, todos, t.espaco, id=>{ t.blocos.push({ min:exPorId(id)?.dur||10, ex:[id] }); render(t.blocos.length-1); }, voltarAqui); };
     $('#gravar').onclick=async()=>{ ler(); if(!t.blocos.length) return toast('Junta pelo menos um exercício');
       const r = await seguro(()=>treinosDb.gravar({ ...(t.id?{id:t.id}:{}), data:t.data, hora:t.hora, espaco:t.espaco, objetivo:t.objetivo||null, notas:t.notas||null, blocos:t.blocos }));
-      t.id = r.id; toast('Treino gravado'); fonteEx='montar'; vTreinosLista(); };
-    const ap = $('#apagar'); if(ap) ap.onclick=async()=>{ if(!confirm('Apagar este treino?')) return; await seguro(()=>treinosDb.apagar(t.id)); toast('Treino apagado'); fonteEx='montar'; vTreinosLista(); };
+      t.id = r.id; guardForm = null; toast('Treino gravado'); fonteEx='montar'; vTreinosLista(); };
+    const ap = $('#apagar'); if(ap) ap.onclick=async()=>{ if(!confirm('Apagar este treino?')) return; await seguro(()=>treinosDb.apagar(t.id)); guardForm = null; toast('Treino apagado'); fonteEx='montar'; vTreinosLista(); };
+  };
+  render();
+}
+// ---------- colar treinos preparados no chat com o Claude ----------
+// Formato (JSON), um ou vários treinos:
+// [{ "data":"2026-12-23", "hora":"19:00", "espaco":"m" (ou "q" = 1/4), "objetivo":"…", "notas":"…",
+//    "blocos":[ { "min":10, "ex":["id"] }, { "min":15, "ex":["id1","id2"] } ] }]   (2 ids = 2 estações ao mesmo tempo)
+async function vColarTreinos(){
+  const [{ L, todos }, existentes] = await seguro(()=>Promise.all([exTodos(), treinosDb.todos()]));
+  const exPorId = id => todos.find(e=>e.id===id);
+  let lidos = null, erro = '';
+  const interpretar = txt => {
+    const i = txt.indexOf('['), j = txt.lastIndexOf(']'), k = txt.indexOf('{'), l = txt.lastIndexOf('}');
+    let d;
+    try{ d = JSON.parse(i>=0 && j>i && (k<0 || i<k) ? txt.slice(i, j+1) : txt.slice(k, l+1)); }
+    catch(e){ throw new Error('Não consegui ler o texto. Copia o bloco inteiro que o Claude te deu.'); }
+    if(!Array.isArray(d)) d = [d];
+    if(!d.length) throw new Error('O texto não tem treinos.');
+    return d.map((x, n)=>{
+      const q = `Treino ${n+1}: `;
+      if(!x || !Array.isArray(x.blocos) || !x.blocos.length) throw new Error(q+'não tem exercícios.');
+      if(x.data && !/^\d{4}-\d{2}-\d{2}$/.test(x.data)) throw new Error(q+`data inválida (${x.data}).`);
+      const blocos = x.blocos.map(b=>({ min:Math.max(0, Math.round(+b.min || 0)), ex:(Array.isArray(b.ex) ? b.ex : [b.ex]).filter(Boolean).map(String).slice(0, 2) })).filter(b=>b.ex.length);
+      const faltam = blocos.flatMap(b=>b.ex).filter(id=>!exPorId(id));
+      if(faltam.length) throw new Error(q+`não encontro estes exercícios: ${faltam.join(', ')}.`);
+      return { data:x.data || null, hora:x.hora ? String(x.hora).slice(0, 5) : null, espaco:x.espaco==='q' ? 'q' : 'm',
+        objetivo:x.objetivo ? String(x.objetivo) : null, notas:x.notas ? String(x.notas) : null, blocos };
+    });
+  };
+  const render = (txt = '')=>{
+    shell('Colar treinos', `
+      <div class="card"><div style="font-size:14px;color:var(--mut);margin-bottom:8px">Cola aqui o bloco que o Claude te deu no chat. Podem vir vários treinos de uma vez.</div>
+      <textarea id="txt" style="min-height:150px;font-size:13px" placeholder="Cola aqui…">${esc(txt)}</textarea>
+      <button class="btn" id="ver">Ver treinos</button>
+      ${erro ? `<div class="aviso" style="margin:12px 0 0;background:#ffe9e9;color:#9b1c1c">${esc(erro)}</div>` : ''}</div>
+      ${lidos ? `<h2 id="prev">Vão ser criados <span class="pill">${lidos.length}</span></h2>
+        ${lidos.map(t=>{ const m = minTotal(t), rep = t.data && existentes.some(x=>x.data===t.data);
+          return `<div class="card"><b>${esc(dataTxt(t.data))}${t.hora ? ' · '+esc(t.hora) : ''}</b>
+          <small style="color:var(--mut)"> · ${t.espaco==='q' ? '1/4' : '1/2'} campo · <span style="${m>75 ? 'color:#d32f2f;font-weight:700' : ''}">${m} min</span></small>
+          ${t.objetivo ? `<div class="est">${esc(t.objetivo)}</div>` : ''}
+          ${rep ? '<div class="aviso" style="margin:8px 0 0;font-size:13px">Já tens um treino neste dia. Vais ficar com os dois.</div>' : ''}
+          <ol class="preview-t">${t.blocos.map(b=>`<li>${b.min} min · ${b.ex.map(id=>esc(exPorId(id).titulo)).join(' + ')}</li>`).join('')}</ol></div>`; }).join('')}
+        <button class="btn amarelo" id="criar">Criar ${lidos.length} ${lidos.length>1 ? 'treinos' : 'treino'}</button>` : ''}`,
+      ()=>{ fonteEx='montar'; vTreinosLista(); });
+    $('#ver').onclick = ()=>{ const v = $('#txt').value; erro = ''; lidos = null; try{ lidos = interpretar(v); }catch(e){ erro = e.message; } render(v); (lidos ? $('#prev') : $('.aviso'))?.scrollIntoView({block:'start'}); };
+    const cr = $('#criar'); if(cr) cr.onclick = async()=>{
+      cr.disabled = true;
+      try{ for(const t of lidos) await treinosDb.gravar(t); }catch(e){ cr.disabled = false; return toast('Erro: '+e.message); }
+      toast(lidos.length>1 ? `${lidos.length} treinos criados` : 'Treino criado'); fonteEx='montar'; vTreinosLista(); };
   };
   render();
 }
@@ -780,10 +936,9 @@ function fichaEx(L, e, voltar, adicionar){
 }
 function escolherEx(L, todos, espaco, escolher, voltar){
   const f = { fonte:'equipa', cat:'', q:'' };
-  const norm = x => String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const lista = ()=>{
-    const termos = norm(f.q).split(/\s+/).filter(Boolean);
-    if(termos.length) return todos.filter(e=>{ const t = norm([e.titulo, e.sub, nomeCat(L, e.cat), e.objetivo, e.descricao].join(' ')); return termos.every(w=>t.includes(w)) && (espaco!=='q' || e.q); });
+    const termos = termosPesq(f.q);
+    if(termos.length) return todos.filter(e=>procura(L, e, termos) && (espaco!=='q' || e.q));
     return todos.filter(e=>(f.fonte==='geral' ? e.fonte : !e.fonte) && (!f.cat || e.cat===f.cat) && (espaco!=='q' || e.q));
   };
   const desenhaLista = ()=>{
@@ -845,6 +1000,9 @@ async function vPlantel(){
 }
 function vAtleta(orig){
   const a = orig ? {...orig, posicoes:[...(orig.posicoes||[])]} : { nome:'', posicoes:[] };
+  const fotoA = () => JSON.stringify([($('#nome')?.value ?? a.nome).trim(), String($('#numero')?.value ?? (a.numero ?? '')), a.posicoes]);
+  const origA = JSON.stringify([a.nome.trim(), String(a.numero ?? ''), a.posicoes]);
+  guardForm = () => fotoA()!==origA;
   function render(){
     const nome = $('#nome')?.value ?? a.nome;
     shell(orig?'Ficha do atleta':'Novo atleta', `
@@ -854,10 +1012,10 @@ function vAtleta(orig){
       <div class="posgrid">${POS.map(p=>{ const i=a.posicoes.indexOf(p); return `<button class="ps ${i>=0?'on':''} ${i===0?'pri':''}" data-p="${p}">${p}${i>=0?`<small>${i===0?'★':i+1}</small>`:''}</button>`; }).join('')}</div>
       </div>
       <button class="btn" id="gravar">Guardar</button>
-      ${orig?'<button class="btn perigo" id="remover">Remover do plantel</button>':''}`, vPlantel);
+      ${orig?'<button class="btn perigo" id="remover">Remover do plantel</button>':''}`, vPlantel, { sai:true });
     app.querySelectorAll('.ps').forEach(b=>b.onclick=()=>{ a.nome=$('#nome').value; a.numero=$('#numero').value===''?null:+$('#numero').value; const p=b.dataset.p, i=a.posicoes.indexOf(p); i>=0?a.posicoes.splice(i,1):a.posicoes.push(p); render(); });
-    $('#gravar').onclick = async()=>{ a.nome=$('#nome').value.trim(); a.numero=$('#numero').value===''?null:+$('#numero').value; if(!a.nome) return toast('Falta o nome'); await seguro(()=>db.guardarAtleta(a)); toast('Guardado'); vPlantel(); };
-    const rm=$('#remover'); if(rm) rm.onclick = async()=>{ if(!confirm(`Remover ${orig.nome} do plantel?\n(Continua a aparecer nos jogos já realizados.)`)) return; await seguro(()=>db.removeAtleta(orig.id)); toast('Removido'); vPlantel(); };
+    $('#gravar').onclick = async()=>{ a.nome=$('#nome').value.trim(); a.numero=$('#numero').value===''?null:+$('#numero').value; if(!a.nome){ $('#nome').classList.add('falta'); $('#nome').focus(); return toast('Falta o nome'); } await seguro(()=>db.guardarAtleta(a)); guardForm = null; toast('Guardado'); vPlantel(); };
+    const rm=$('#remover'); if(rm) rm.onclick = async()=>{ if(!confirm(`Remover ${orig.nome} do plantel?\n(Continua a aparecer nos jogos já realizados.)`)) return; await seguro(()=>db.removeAtleta(orig.id)); guardForm = null; toast('Removido'); vPlantel(); };
   }
   render();
 }
