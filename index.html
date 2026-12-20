@@ -593,6 +593,7 @@ function passaEx(e, av){
 }
 async function vExercicios(){
   tab='treinos';
+  if(fonteEx==='montar') return vTreinosLista();
   const [L, av, G] = await seguro(()=>Promise.all([biblioteca(), avaliacoes.todas(), gerais()]));
   const render = ()=>{
     const y0 = scrollY, geral = fonteEx==='geral', TODOS = geral ? G : L.EXERCICIOS;
@@ -603,7 +604,7 @@ async function vExercicios(){
     const chip = (k, v, t) => `<button class="fil ${filtroEx[k]===v?'on':''}" data-k="${k}" data-v="${esc(v)}">${t}</button>`;
     const nAval = TODOS.filter(e=>av[e.id]?.estrelas || av[e.id]?.feedback).length;
     shell(geral ? 'Biblioteca geral' : 'Exercícios', `
-      <div class="seg" style="margin-bottom:10px">${[['equipa','Da equipa'],['geral','Biblioteca geral']].map(([v,t])=>`<button data-fonte="${v}" class="${fonteEx===v?'on':''}">${t}</button>`).join('')}</div>
+      <div class="seg" style="margin-bottom:10px">${[['equipa','Da equipa'],['geral','Geral'],['montar','Montar treino']].map(([v,t])=>`<button data-fonte="${v}" class="${fonteEx===v?'on':''}">${t}</button>`).join('')}</div>
       ${geral ? `<div style="color:var(--mut);font-size:13px;margin:-2px 0 10px">Exercícios da biblioteca do clube, adaptados ao nosso contexto (1 GR, até 10 bolas, 1/4 ou 1/2 campo).</div>` : ''}
       ${geral && !G.length ? `<div class="card vazio">A biblioteca geral ainda não está no Supabase.</div>` : `
       <div class="filtros">
@@ -621,7 +622,7 @@ async function vExercicios(){
       <button class="btn sec" id="exportar">Copiar avaliações para o Claude</button>
       <div style="text-align:center;color:var(--mut);font-size:13px;margin-top:8px">${nAval} de ${TODOS.length} exercícios avaliados</div>`}`);
     scrollTo(0, y0);
-    app.querySelectorAll('[data-fonte]').forEach(b=>b.onclick=()=>{ fonteEx=b.dataset.fonte; render(); });
+    app.querySelectorAll('[data-fonte]').forEach(b=>b.onclick=()=>{ fonteEx=b.dataset.fonte; fonteEx==='montar' ? vTreinosLista() : render(); });
     if(geral && !G.length) return scrollTo(0, y0);
     app.querySelectorAll('.fil[data-k]').forEach(b=>b.onclick=()=>{ filtroEx[b.dataset.k]=b.dataset.v; if(b.dataset.k==='cat') filtroEx.sub=''; render(); });
     app.querySelectorAll('[data-esp]').forEach(b=>b.onclick=()=>{ filtroEx.esp=b.dataset.esp; render(); });
@@ -679,6 +680,101 @@ function vExercicio(e, L, av){
     const r = await seguro(()=>avaliacoes.guardar(e.id, { estrelas:a.estrelas ?? null, feedback:$('#fb').value.trim() || null }));
     av[e.id] = r; Object.assign(a, r); toast('Feedback guardado');
   };
+}
+
+// ---------- montar treinos ----------
+// Tabela treinos: data, hora, espaco ('q' 1/4 | 'm' 1/2), objetivo, notas, blocos jsonb = [{ min, ex:[id] ou [id, id] (2 estações) }].
+const treinosDb = {
+  async todos(){
+    if(DEMO) return JSON.parse(localStorage.getItem('conv_treinos') || '[]').sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+    const r = await sb.from('treinos').select('*').order('data', { ascending:false });
+    if(r.error){ if(/treinos|does not exist|schema cache/i.test(r.error.message)) { toast('Falta correr o SQL dos treinos no Supabase.'); return []; } chk(r); }
+    return r.data;
+  },
+  async gravar(t){
+    if(DEMO){ const l = JSON.parse(localStorage.getItem('conv_treinos') || '[]'); if(!t.id) t.id = String(Date.now()); const i = l.findIndex(x=>x.id===t.id); i<0 ? l.push(t) : l[i]=t; localStorage.setItem('conv_treinos', JSON.stringify(l)); return t; }
+    const { id, ...campos } = t, r = id ? await sb.from('treinos').update(campos).eq('id', id).select().single() : await sb.from('treinos').insert(campos).select().single();
+    chk(r); return r.data;
+  },
+  async apagar(id){
+    if(DEMO){ localStorage.setItem('conv_treinos', JSON.stringify(JSON.parse(localStorage.getItem('conv_treinos') || '[]').filter(x=>x.id!==id))); return; }
+    chk(await sb.from('treinos').delete().eq('id', id));
+  }
+};
+async function exTodos(){ const [L, G] = await Promise.all([biblioteca(), gerais()]); return { L, todos:[...L.EXERCICIOS, ...G] }; }
+const minTotal = t => (t.blocos||[]).reduce((s,b)=>s + (+b.min||0), 0);
+const dataTxt = d => d ? new Date(d+'T12:00').toLocaleDateString('pt-PT', { weekday:'short', day:'numeric', month:'short' }) : 'sem data';
+async function vTreinosLista(){
+  tab='treinos';
+  const lista = await seguro(()=>treinosDb.todos());
+  shell('Montar treino', `
+    <div class="seg" style="margin-bottom:12px">${[['equipa','Da equipa'],['geral','Geral'],['montar','Montar treino']].map(([v,t])=>`<button data-fonte="${v}" class="${fonteEx===v?'on':''}">${t}</button>`).join('')}</div>
+    <button class="btn amarelo" id="novo"><span style="font-size:24px;line-height:0">+</span> Novo treino</button>
+    <h2>Treinos gravados <span class="pill">${lista.length}</span></h2>
+    ${lista.map(t=>{ const m = minTotal(t); return `<div class="card exl" data-id="${esc(t.id)}"><div class="info"><b>${esc(dataTxt(t.data))}${t.hora?' · '+esc(t.hora.slice(0,5)):''}</b>
+      <small>${t.espaco==='q'?'1/4':'1/2'} campo · ${(t.blocos||[]).length} blocos · <span style="${m>75?'color:#d32f2f;font-weight:700':''}">${m} min</span></small>
+      ${t.objetivo?`<div class="est">${esc(t.objetivo)}</div>`:''}</div></div>`; }).join('') || '<div class="card vazio">Ainda não há treinos gravados.</div>'}`);
+  app.querySelectorAll('[data-fonte]').forEach(b=>b.onclick=()=>{ fonteEx=b.dataset.fonte; vExercicios(); });
+  $('#novo').onclick=()=>vTreino({ data:new Date().toISOString().slice(0,10), hora:'', espaco:'m', objetivo:'', notas:'', blocos:[] });
+  app.querySelectorAll('.exl').forEach(el=>el.onclick=()=>vTreino(JSON.parse(JSON.stringify(lista.find(t=>String(t.id)===el.dataset.id)))));
+}
+async function vTreino(t){
+  const { L, todos } = await seguro(()=>exTodos());
+  const exPorId = id => todos.find(e=>e.id===id);
+  const ler = ()=>{ t.data=$('#tdata').value||null; t.hora=$('#thora').value||null; t.objetivo=$('#tobj').value.trim(); t.notas=$('#tnotas').value.trim(); app.querySelectorAll('[data-min]').forEach(i=>t.blocos[+i.dataset.min].min=+i.value||0); };
+  const mini = e => e ? `<div class="thumb">${L.desenhar(e)}</div><div class="info"><b>${esc(e.titulo)}</b><small>${esc(e.sub || nomeCat(L, e.cat))} · ${e.q?'1/4':'1/2'}${e.fonte?' · geral':''}</small></div>` : `<div class="info"><b>Exercício removido</b></div>`;
+  const render = ()=>{
+    const m = minTotal(t);
+    shell(t.id ? 'Editar treino' : 'Novo treino', `
+      <div class="card">
+        <label style="margin-top:0">Data</label><input id="tdata" type="date" value="${esc(t.data||'')}">
+        <label>Hora</label><input id="thora" type="time" value="${esc((t.hora||'').slice(0,5))}">
+        <label>Espaço</label><div class="seg" id="tesp">${[['q','1/4 campo'],['m','1/2 campo']].map(([v,x])=>`<button data-esp="${v}" class="${t.espaco===v?'on':''}">${x}</button>`).join('')}</div>
+        <label>Objetivo</label><input id="tobj" value="${esc(t.objetivo||'')}" placeholder="Ex.: defender cruzamentos">
+      </div>
+      <h2>Exercícios <span class="pill" style="${m>75?'background:#d32f2f;color:#fff':''}">${m} min</span></h2>
+      ${t.blocos.map((b,i)=>`<div class="card bloco">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1">${i+1}.${b.ex.length>1?' 2 estações':''}</b>
+          <input data-min="${i}" type="number" inputmode="numeric" min="0" value="${b.min}" style="width:70px;margin:0;text-align:center"> <span>min</span>
+          <button class="icon" data-up="${i}" aria-label="Subir" ${i?'':'disabled'}>↑</button><button class="icon" data-dn="${i}" aria-label="Descer" ${i<t.blocos.length-1?'':'disabled'}>↓</button></div>
+        ${b.ex.map((id,j)=>`<div class="exl" style="margin-bottom:6px">${mini(exPorId(id))}<button class="icon" data-rm="${i}:${j}" aria-label="Tirar">✕</button></div>`).join('')}
+        ${b.ex.length<2?`<button class="btn sec" data-est="${i}" style="margin-top:4px;padding:9px">+ 2.ª estação ao mesmo tempo</button>`:''}
+      </div>`).join('') || '<div class="card vazio">Ainda sem exercícios.</div>'}
+      <button class="btn sec" id="addex">+ Adicionar exercício</button>
+      <div style="text-align:center;font-size:18px;font-weight:700;margin:14px 0;${m>75?'color:#d32f2f':''}">Total: ${m} min</div>
+      <div class="card"><label style="margin-top:0">Notas</label><textarea id="tnotas" placeholder="Notas do treino…">${esc(t.notas||'')}</textarea></div>
+      <button class="btn amarelo" id="gravar">Gravar treino</button>
+      ${t.id?`<button class="btn sec" id="apagar" style="margin-top:10px;color:#d32f2f">Apagar treino</button>`:''}`, ()=>{ fonteEx='montar'; vTreinosLista(); });
+    app.querySelectorAll('#tesp button').forEach(b=>b.onclick=()=>{ ler(); t.espaco=b.dataset.esp; render(); });
+    app.querySelectorAll('[data-min]').forEach(i=>i.oninput=()=>{ ler(); const n = minTotal(t), red = n>75; app.querySelectorAll('h2 .pill').forEach(p=>{ p.textContent=n+' min'; p.style.cssText = red?'background:#d32f2f;color:#fff':''; }); const tt = [...app.querySelectorAll('div')].find(d=>d.textContent.startsWith('Total: ')); if(tt){ tt.textContent='Total: '+n+' min'; tt.style.color = red?'#d32f2f':''; } });
+    app.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{ ler(); const i=+b.dataset.up; [t.blocos[i-1], t.blocos[i]] = [t.blocos[i], t.blocos[i-1]]; render(); });
+    app.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{ ler(); const i=+b.dataset.dn; [t.blocos[i+1], t.blocos[i]] = [t.blocos[i], t.blocos[i+1]]; render(); });
+    app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ ler(); const [i,j] = b.dataset.rm.split(':').map(Number); t.blocos[i].ex.splice(j,1); if(!t.blocos[i].ex.length) t.blocos.splice(i,1); render(); });
+    app.querySelectorAll('[data-est]').forEach(b=>b.onclick=()=>{ ler(); escolherEx(L, todos, t.espaco, id=>{ t.blocos[+b.dataset.est].ex.push(id); render(); }, render); });
+    $('#addex').onclick=()=>{ ler(); escolherEx(L, todos, t.espaco, id=>{ t.blocos.push({ min:exPorId(id)?.dur||10, ex:[id] }); render(); }, render); };
+    $('#gravar').onclick=async()=>{ ler(); if(!t.blocos.length) return toast('Junta pelo menos um exercício');
+      const r = await seguro(()=>treinosDb.gravar({ ...(t.id?{id:t.id}:{}), data:t.data, hora:t.hora, espaco:t.espaco, objetivo:t.objetivo||null, notas:t.notas||null, blocos:t.blocos }));
+      t.id = r.id; toast('Treino gravado'); fonteEx='montar'; vTreinosLista(); };
+    const ap = $('#apagar'); if(ap) ap.onclick=async()=>{ if(!confirm('Apagar este treino?')) return; await seguro(()=>treinosDb.apagar(t.id)); toast('Treino apagado'); fonteEx='montar'; vTreinosLista(); };
+  };
+  render();
+}
+function escolherEx(L, todos, espaco, escolher, voltar){
+  const f = { fonte:'equipa', cat:'' };
+  const render = ()=>{
+    const base = todos.filter(e=>f.fonte==='geral' ? e.fonte : !e.fonte), cats = L.CATEGORIAS.filter(c=>base.some(e=>e.cat===c.id));
+    const lista = base.filter(e=>(!f.cat || e.cat===f.cat) && (espaco!=='q' || e.q));
+    shell('Escolher exercício', `
+      <div class="seg" style="margin-bottom:10px">${[['equipa','Da equipa'],['geral','Geral']].map(([v,x])=>`<button data-f="${v}" class="${f.fonte===v?'on':''}">${x}</button>`).join('')}</div>
+      <div class="filtros"><div class="rolo"><button class="fil ${f.cat?'':'on'}" data-c="">Todas</button>${cats.map(c=>`<button class="fil ${f.cat===c.id?'on':''}" data-c="${c.id}">${esc(c.nome)}</button>`).join('')}</div></div>
+      ${espaco==='q'?'<div style="color:var(--mut);font-size:13px;margin:6px 0">Só os que dão para 1/4.</div>':''}
+      <h2>${lista.length} exercícios</h2>
+      ${lista.map(e=>`<div class="card exl" data-id="${e.id}"><div class="thumb">${L.desenhar(e)}</div><div class="info"><b>${esc(e.titulo)}</b><small>${esc(e.sub || nomeCat(L, e.cat))} · ${e.dur} min · ${e.q?'1/4':'1/2'}</small></div></div>`).join('') || '<div class="card vazio">Nenhum.</div>'}`, voltar);
+    app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ f.fonte=b.dataset.f; f.cat=''; render(); });
+    app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ f.cat=b.dataset.c; render(); });
+    app.querySelectorAll('.exl').forEach(el=>el.onclick=()=>escolher(el.dataset.id));
+  };
+  render();
 }
 
 // ---------- treinadores ----------
