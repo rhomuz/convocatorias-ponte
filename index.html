@@ -568,6 +568,15 @@ const avaliacoes = {
     chk(r); return r.data;
   }
 };
+// Biblioteca geral: exercícios do clube, guardados só no Supabase (tabela exercicios_gerais, atrás do login).
+let GER = null, fonteEx = 'equipa';
+async function gerais(){
+  if(GER) return GER;
+  if(DEMO) return GER = JSON.parse(localStorage.getItem('conv_geral') || '[]');
+  const r = await sb.from('exercicios_gerais').select('dados').order('ordem');
+  if(r.error){ if(/exercicios_gerais|does not exist|schema cache/i.test(r.error.message)) return []; chk(r); }
+  return GER = r.data.map(x=>x.dados);
+}
 const filtroEx = { cat:'', sub:'', esp:'', est:'', prio:false };
 const nomeCat = (L, id) => (L.CATEGORIAS.find(c=>c.id===id)||{}).nome || id;
 const estrelasTxt = n => n ? '★'.repeat(n) + '☆'.repeat(5-n) : '';
@@ -584,16 +593,21 @@ function passaEx(e, av){
 }
 async function vExercicios(){
   tab='treinos';
-  const [L, av] = await seguro(()=>Promise.all([biblioteca(), avaliacoes.todas()]));
+  const [L, av, G] = await seguro(()=>Promise.all([biblioteca(), avaliacoes.todas(), gerais()]));
   const render = ()=>{
-    const y0 = scrollY;
-    const lista = L.EXERCICIOS.filter(e=>passaEx(e, av));
-    const cat = L.CATEGORIAS.find(c=>c.id===filtroEx.cat);
+    const y0 = scrollY, geral = fonteEx==='geral', TODOS = geral ? G : L.EXERCICIOS;
+    const CATS = L.CATEGORIAS.filter(c=>!geral || TODOS.some(e=>e.cat===c.id));
+    if(filtroEx.cat && !CATS.some(c=>c.id===filtroEx.cat)){ filtroEx.cat=''; filtroEx.sub=''; }
+    const lista = TODOS.filter(e=>passaEx(e, av));
+    const cat = CATS.find(c=>c.id===filtroEx.cat);
     const chip = (k, v, t) => `<button class="fil ${filtroEx[k]===v?'on':''}" data-k="${k}" data-v="${esc(v)}">${t}</button>`;
-    const nAval = L.EXERCICIOS.filter(e=>av[e.id]?.estrelas || av[e.id]?.feedback).length;
-    shell('Exercícios', `
+    const nAval = TODOS.filter(e=>av[e.id]?.estrelas || av[e.id]?.feedback).length;
+    shell(geral ? 'Biblioteca geral' : 'Exercícios', `
+      <div class="seg" style="margin-bottom:10px">${[['equipa','Da equipa'],['geral','Biblioteca geral']].map(([v,t])=>`<button data-fonte="${v}" class="${fonteEx===v?'on':''}">${t}</button>`).join('')}</div>
+      ${geral ? `<div style="color:var(--mut);font-size:13px;margin:-2px 0 10px">Exercícios da biblioteca do clube, adaptados ao nosso contexto (1 GR, até 10 bolas, 1/4 ou 1/2 campo).</div>` : ''}
+      ${geral && !G.length ? `<div class="card vazio">A biblioteca geral ainda não está no Supabase.</div>` : `
       <div class="filtros">
-        <div class="rolo">${chip('cat','','Todas')}${L.CATEGORIAS.map(c=>chip('cat',c.id,esc(c.nome))).join('')}</div>
+        <div class="rolo">${chip('cat','','Todas')}${CATS.map(c=>chip('cat',c.id,esc(c.nome))).join('')}</div>
         ${cat?.subs ? `<div class="rolo">${chip('sub','','Todas')}${cat.subs.map(s=>chip('sub',s,esc(s))).join('')}</div>` : ''}
         <div class="seg">${[['','Todos'],['q','1/4 (segunda)'],['m','Só 1/2']].map(([v,t])=>`<button data-esp="${v}" class="${filtroEx.esp===v?'on':''}">${t}</button>`).join('')}</div>
         <div class="rolo">${chip('est','','Todas ★')}${[5,4,3,2,1].map(n=>chip('est',String(n),n+'★')).join('')}${chip('est','0','Sem nota')}<button class="fil ${filtroEx.prio?'on':''}" id="fprio">Prioridades</button></div>
@@ -605,22 +619,24 @@ async function vExercicios(){
           <small>${esc(e.sub || nomeCat(L, e.cat))} · ${e.dur} min · ${e.q?'1/4':'1/2'}</small>
           <div class="est ${a.estrelas?'':'v'}">${a.estrelas ? estrelasTxt(a.estrelas) : 'sem nota'}${a.feedback?' · 💬':''}</div></div></div>`; }).join('') || '<div class="card vazio">Nenhum exercício com estes filtros.</div>'}
       <button class="btn sec" id="exportar">Copiar avaliações para o Claude</button>
-      <div style="text-align:center;color:var(--mut);font-size:13px;margin-top:8px">${nAval} de ${L.EXERCICIOS.length} exercícios avaliados</div>`);
+      <div style="text-align:center;color:var(--mut);font-size:13px;margin-top:8px">${nAval} de ${TODOS.length} exercícios avaliados</div>`}`);
     scrollTo(0, y0);
+    app.querySelectorAll('[data-fonte]').forEach(b=>b.onclick=()=>{ fonteEx=b.dataset.fonte; render(); });
+    if(geral && !G.length) return scrollTo(0, y0);
     app.querySelectorAll('.fil[data-k]').forEach(b=>b.onclick=()=>{ filtroEx[b.dataset.k]=b.dataset.v; if(b.dataset.k==='cat') filtroEx.sub=''; render(); });
     app.querySelectorAll('[data-esp]').forEach(b=>b.onclick=()=>{ filtroEx.esp=b.dataset.esp; render(); });
     $('#fprio').onclick=()=>{ filtroEx.prio=!filtroEx.prio; render(); };
-    app.querySelectorAll('.exl').forEach(el=>el.onclick=()=>vExercicio(L.EXERCICIOS.find(e=>e.id===el.dataset.id), L, av));
-    $('#exportar').onclick=()=>exportarAval(L, av);
+    app.querySelectorAll('.exl').forEach(el=>el.onclick=()=>vExercicio(TODOS.find(e=>e.id===el.dataset.id), L, av));
+    $('#exportar').onclick=()=>exportarAval(L, av, G);
   };
   render();
 }
-async function exportarAval(L, av){
-  const d = new Date().toLocaleDateString('pt-PT');
-  const linhas = L.EXERCICIOS.filter(e=>av[e.id]?.estrelas || av[e.id]?.feedback)
+async function exportarAval(L, av, G = []){
+  const d = new Date().toLocaleDateString('pt-PT'), TODOS = [...L.EXERCICIOS, ...G];
+  const linhas = TODOS.filter(e=>av[e.id]?.estrelas || av[e.id]?.feedback)
     .sort((a,b)=>(av[b.id].estrelas||0)-(av[a.id].estrelas||0))
     .map(e=>{ const a=av[e.id]; return `- [${e.id}] ${e.titulo} — ${a.estrelas?a.estrelas+'★':'sem nota'}${a.feedback?` — feedback: ${a.feedback.replace(/\s*\n\s*/g,' / ')}`:''}`; });
-  const sem = L.EXERCICIOS.filter(e=>!av[e.id]?.estrelas).map(e=>e.id);
+  const sem = TODOS.filter(e=>!av[e.id]?.estrelas).map(e=>e.id);
   const txt = `Avaliações da biblioteca de exercícios (${d})\n${linhas.join('\n') || '(nenhuma ainda)'}\nSem nota (${sem.length}): ${sem.join(', ')}`;
   try{ await navigator.clipboard.writeText(txt); toast('Copiado. Cola na conversa com o Claude.'); }
   catch(e){ shell('Avaliações', `<div class="card"><div style="font-size:14px;color:var(--mut);margin-bottom:8px">Copia este texto e cola na conversa com o Claude.</div><textarea style="min-height:320px;font-size:13px" readonly>${esc(txt)}</textarea></div>`, vExercicios); app.querySelector('textarea').select(); }
@@ -650,6 +666,7 @@ function vExercicio(e, L, av){
       ${e.rotacao?`<h2 style="margin:16px 0 6px">Rotação</h2><p>${esc(e.rotacao)}</p>`:''}
       <h2 style="margin:16px 0 6px">Pontos de atenção</h2><ul>${e.pontos.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
       <h2 style="margin:16px 0 6px">Progressão</h2><p>${esc(e.progressao)}</p>
+      ${e.fonte?`<p style="color:var(--mut);font-size:13px;margin-top:14px">Biblioteca geral · adaptado da biblioteca do clube</p>`:''}
     </div>`, voltar);
   app.querySelectorAll('.estrelas button').forEach(b=>b.onclick=async()=>{
     const n = +b.dataset.n, novo = a.estrelas===n ? null : n;
