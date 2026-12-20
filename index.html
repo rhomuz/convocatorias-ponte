@@ -733,10 +733,11 @@ async function vTreino(t){
         <label>Objetivo</label><input id="tobj" value="${esc(t.objetivo||'')}" placeholder="Ex.: defender cruzamentos">
       </div>
       <h2>Exercícios <span class="pill" style="${m>75?'background:#d32f2f;color:#fff':''}">${m} min</span></h2>
+      ${t.blocos.length>1?'<div style="color:var(--mut);font-size:13px;margin:-4px 0 10px">As setas ↑ ↓ mudam a ordem dos exercícios no treino.</div>':''}
       ${t.blocos.map((b,i)=>`<div class="card bloco">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1">${i+1}.${b.ex.length>1?' 2 estações':''}</b>
           <input data-min="${i}" type="number" inputmode="numeric" min="0" value="${b.min}" style="width:70px;margin:0;text-align:center"> <span>min</span>
-          <button class="icon" data-up="${i}" aria-label="Subir" ${i?'':'disabled'}>↑</button><button class="icon" data-dn="${i}" aria-label="Descer" ${i<t.blocos.length-1?'':'disabled'}>↓</button></div>
+          <button class="icon" data-up="${i}" aria-label="Passar para cima" style="${i?'':'visibility:hidden'}">↑</button><button class="icon" data-dn="${i}" aria-label="Passar para baixo" style="${i<t.blocos.length-1?'':'visibility:hidden'}">↓</button></div>
         ${b.ex.map((id,j)=>`<div class="exl" data-ver="${esc(id)}" style="margin-bottom:6px">${mini(exPorId(id))}<button class="icon" data-rm="${i}:${j}" aria-label="Tirar">✕</button></div>`).join('')}
         ${b.ex.length<2?`<button class="btn sec" data-est="${i}" style="margin-top:4px;padding:9px">+ 2.ª estação ao mesmo tempo</button>`:''}
       </div>`).join('') || '<div class="card vazio">Ainda sem exercícios.</div>'}
