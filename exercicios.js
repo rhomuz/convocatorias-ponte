@@ -89,13 +89,15 @@ export const EXERCICIOS = [
   atletas:'2 circuitos, 12 a 15 por circuito, em 3 filas.', espaco:'2 zonas de 15×20 m.', material:'Cones (6 por fila), 6 bolas.',
   descricao:'Cada fila tem 6 cones em linha a 1 m. O atleta faz o padrão de apoios indicado (1 pé por intervalo, 2 pés, lateral), recebe passe de um colega a 8 m e devolve. Segue para o fim da fila do colega.',
   pontos:['Apoios na ponta dos pés, braços ativos.','Velocidade só quando o padrão está bem feito.','Pedir a bola com o braço.'],
+  rotacao:'Quem faz os apoios, depois de devolver a bola, vai ocupar o lugar do colega que passou (fica ele a passar ao próximo). O colega que estava a passar volta a correr por fora, até ao fim da fila de partida. Assim todos fazem os apoios e todos passam.',
   progressao:'O treinador grita “esquerdo/direito” e o atleta devolve com esse pé.',
   view:{ v:'Qf', nogoal:true },
   els:[...[3, 28].flatMap(x0 => [6, 17, 28].flatMap((y, i) => {
       const e = [{ t:'cones', pts:[0, 1, 2, 3, 4, 5].map(k => [x0 + 4 + k*1.2, y]) }, P('o', x0, y, '', sm), P('o', x0 - 2.6, y, '', sm), P('y', x0 + 19, y, '', sm), B(x0 + 20.5, y - 1.6)];
-      if(x0 === 3 && i === 0) e.push(ru(x0, y, x0 + 11, y - 1.6, { k:-0.6, s:1.6, e:0.4 }), pa(x0 + 19, y, x0 + 11.6, y - 1.6, { s:1.6, e:0.4 }), pa(x0 + 11.6, y + 0.4, x0 + 19, y + 0.4, { faint:true, s:0.4, e:1.6, k:1 }));
+      if(x0 === 3 && i === 0) e.push(ru(x0, y, x0 + 11, y - 1.6, { k:-0.6, s:1.6, e:0.4 }), pa(x0 + 19, y, x0 + 11.6, y - 1.6, { s:1.6, e:0.4 }), pa(x0 + 11.6, y + 0.4, x0 + 19, y + 0.4, { faint:true, s:0.4, e:1.6, k:1 }),
+        { t:'rot', d:[x0 + 12, y + 1, x0 + 18.5, y + 2.4], k:1.2, s:0.4, e:1.6 }, { t:'rot', d:[x0 + 19, y + 1.8, x0 - 4.4, y + 2.2], k:2.2, s:1.8, e:0.6 });
       return e; })),
-    T(7.5, 2.6, 'apoios'), T(14.5, 2.6, 'recebe e devolve', 'start')] },
+    T(7.5, 2.6, 'apoios'), T(14.5, 2.6, 'recebe e devolve', 'start'), T(12, 12.1, 'troca: passa a passar', 'middle', 1.15)] },
 
 { id:'aq-ativacao', cat:'aquecimento', titulo:'Ativação sem bola (11+ adaptado)', dif:'Fácil', momento:'Início', q:true, dur:10,
   objetivo:'Prevenção de lesões e ativação geral.',
@@ -156,6 +158,7 @@ export const EXERCICIOS = [
   atletas:'2 campos (1 por treinador), 12 a 15 por campo, em 2 filas.', espaco:'2 campos de 15×20 m.', material:'6 bolas, 2 minibalizas, cones.',
   descricao:'O defensor passa ao atacante e sai a defender. O atacante marca ao conduzir pela porta de cones da esquerda ou da direita (campo A) ou na minibaliza (campo B). Se o defensor roubar, contra-ataca para a linha de partida.',
   pontos:['Conduzir direito ao defensor para o obrigar a parar.','Finta simples e mudança de velocidade.','Proteger a bola com o corpo.'],
+  rotacao:'Acabado o duelo, os dois trocam de papel: o atacante leva a bola e vai para o fim da fila dos defensores; o defensor vai para o fim da fila dos atacantes. Entra logo o par seguinte. A meio do bloco, as duas metades trocam de campo (A ↔ B).',
   progressao:'2x1; depois 2x2.',
   view:{ v:'Qf', nogoal:true },
   els:[...[[4, 'A'], [30, 'B']].flatMap(([x0, n]) => {
@@ -163,6 +166,7 @@ export const EXERCICIOS = [
       e.push(...(n === 'A' ? [GT(x0 + 3, 6, 3.2), GT(x0 + 15, 6, 3.2)] : [MB(x0 + 9, 6, 's')]));
       e.push(P('b', x0 + 9, 9, 'D', 1.6), P('o', x0 + 9, 25, 'A', 1.6), B(x0 + 12.5, 25.5));
       e.push(pa(x0 + 9, 9, x0 + 9, 25, { s:1.9, e:1.9, k:-2 }), ru(x0 + 9, 9, x0 + 9, 16.5, { s:1.9, e:0.4 }));
+      if(n === 'A') e.push({ t:'rot', d:[x0 + 15.5, 5.2, x0 + 6.8, 2.8], k:1.5, s:1, e:1.7 }, { t:'rot', d:[x0 + 9.8, 16.5, x0 - 0.5, 30.5], k:-4, s:0.5, e:1.7 });
       e.push(n === 'A' ? dr(x0 + 9, 25, x0 + 14.6, 7.2, { k:3, s:1.9, e:0.4 }) : dr(x0 + 9, 25, x0 + 3.5, 15, { s:1.9, e:0.2 }), dr(x0 + 3.5, 15, x0 + 8, 7.8, { s:0.2, e:0.4 }));
       return e; })] },
 
@@ -171,6 +175,7 @@ export const EXERCICIOS = [
   atletas:'12 a 15 em 2 filas + 1 GR + 2 apoios. A outra metade noutra estação.', espaco:'30×30 m em frente a baliza móvel.', material:'8 a 10 bolas, 1 baliza móvel, cones.',
   descricao:'O atleta conduz, faz tabela com o apoio à entrada da área e remata. Alterna lado direito e esquerdo. Quem remata vai buscar a bola e troca com o apoio.',
   pontos:['Olhar para o GR antes de rematar.','Remate colocado vale mais do que forte.','Pé de apoio ao lado da bola, corpo por cima.'],
+  rotacao:'Quem remata vai buscar a bola e fica de apoio desse lado. O apoio que estava lá vai para o fim da fila do lado contrário. Assim cada atleta remata dos dois lados e passa uma vez por apoio.',
   progressao:'Um defensor sai atrás do atacante depois da tabela.',
   view:{ v:'Q', c:true },
   els:[P('g', 1.2, 17, 'GR'),
@@ -179,7 +184,8 @@ export const EXERCICIOS = [
     P('y', 22, 10, 'AP'), P('y', 22, 24, 'AP'),
     dr(38, 27, 30, 29.5, { s:2.2, e:0.3 }), pa(30, 29.5, 22, 24, { s:0.4, e:2.3, n:1 }), pa(22, 24, 13, 19.5, { s:2.3, e:0.4, n:2 }),
     ru(30, 29.5, 13.5, 20.5, { k:-5, s:0.8, e:0.6 }), pa(13, 19.5, 0.8, 15, { s:0.3, e:0.2, n:3 }),
-    T(33, 32.5, 'conduz e faz tabela'), T(7, 25, 'remata')] },
+    { t:'rot', d:[12.5, 21, 20.5, 25.6], k:-1.5, s:0.6, e:1.8 }, { t:'rot', d:[23.5, 25.5, 44.8, 9.2], k:-5, s:2, e:1.8 },
+    T(33, 32.5, 'conduz e faz tabela'), T(7, 25, 'remata'), T(36, 19, 'apoio vai para a outra fila', 'middle', 1.25)] },
 
 { id:'to-cruzamento', cat:'tec-of', sub:'Cruzamento', titulo:'Cruzamento com dois a atacar', dif:'Médio', momento:'Meio', q:false, qNota:'Em 1/4 dá com a baliza móvel a meio da linha de 50 m.', dur:15,
   objetivo:'Cruzar com o pé certo e para as zonas certas (1.º poste, 2.º poste, recuado).',

@@ -647,6 +647,7 @@ function vExercicio(e, L, av){
       <p><b>Espaço:</b> ${esc(e.espaco)} ${e.q?'Dá para 1/4.':esc(e.qNota||'Não dá em 1/4.')}</p>
       <p><b>Material:</b> ${esc(e.material)}</p>
       <h2 style="margin:16px 0 6px">Descrição</h2><p>${esc(e.descricao)}</p>
+      ${e.rotacao?`<h2 style="margin:16px 0 6px">Rotação</h2><p>${esc(e.rotacao)}</p>`:''}
       <h2 style="margin:16px 0 6px">Pontos de atenção</h2><ul>${e.pontos.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
       <h2 style="margin:16px 0 6px">Progressão</h2><p>${esc(e.progressao)}</p>
     </div>`, voltar);
