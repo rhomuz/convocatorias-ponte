@@ -36,7 +36,7 @@ header #voltar{margin-right:0;padding:8px 12px 8px 10px}
 main{padding:18px 16px calc(110px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:6px;z-index:6;
   background:rgba(7,26,74,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:999px;box-shadow:0 10px 30px rgba(7,26,74,.35)}
-nav button{border:0;background:none;padding:11px 16px;white-space:nowrap;border-radius:999px;font:700 15px var(--in);color:rgba(255,255,255,.7);display:flex;gap:8px;align-items:center}
+nav button{border:0;background:none;padding:7px 13px 6px;white-space:nowrap;border-radius:22px;font:700 11px var(--in);letter-spacing:.02em;color:rgba(255,255,255,.7);display:flex;flex-direction:column;gap:3px;align-items:center;min-width:64px}
 nav button svg{width:20px;height:20px}
 nav button.on{background:var(--amarelo);color:var(--navy)}
 h2{font:700 12px var(--in);text-transform:uppercase;letter-spacing:.16em;color:var(--mut);margin:26px 4px 10px;display:flex;align-items:center;gap:8px}
@@ -157,7 +157,34 @@ textarea{min-height:76px;resize:vertical}
 #login .ou{display:flex;align-items:center;gap:10px;margin:22px auto 12px;color:rgba(255,255,255,.55);font:600 12px var(--in);text-transform:uppercase;letter-spacing:.14em}
 #login .ou::before,#login .ou::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.2)}
 #login .link{background:none;border:0;color:rgba(255,255,255,.75);font:600 14px var(--in);text-decoration:underline;margin-top:16px;padding:6px}
-@media(max-width:380px){nav button{padding:11px 12px;font-size:14px}}
+@media(max-width:380px){nav button{padding:7px 9px 6px;min-width:56px}}
+/* exercícios */
+.rolo{display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none}
+.rolo::-webkit-scrollbar{display:none}
+.rolo .fil{flex:none}
+.filtros{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.exl{display:flex;gap:12px;align-items:center;padding:10px;cursor:pointer}
+.thumb{width:104px;height:74px;flex:none;border-radius:10px;overflow:hidden;background:#2f7d3a;display:flex;align-items:center;justify-content:center}
+.thumb svg{width:100%;height:100%;display:block}
+.exl .info{flex:1;min-width:0}
+.exl b{display:block;font:800 18px/1.1 var(--bc);text-transform:uppercase;color:var(--navy)}
+.exl small{display:block;color:var(--mut);font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.est{color:#e0a800;font-size:14px;letter-spacing:1px;margin-top:3px}
+.est.v{color:#c5cde0}
+.tag{display:inline-block;background:var(--amarelo);color:var(--navy);font:700 10px var(--in);letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:6px;vertical-align:2px;margin-left:4px}
+.fig{border-radius:16px;overflow:hidden;background:#2f7d3a;box-shadow:0 8px 22px rgba(7,26,74,.18)}
+.fig svg{display:block;width:100%;height:auto}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin:8px 2px 4px}
+.leg span{display:flex;align-items:center;gap:5px}
+.leg i{width:11px;height:11px;border-radius:50%;display:inline-block;border:1.5px solid #fff;box-shadow:0 0 0 1px #c5cde0}
+.estrelas{display:flex;gap:4px;justify-content:center}
+.estrelas button{border:0;background:none;font-size:38px;line-height:1;padding:2px 4px;color:#d5dbe8}
+.estrelas button.on{color:#f5b800}
+.ficha p{margin:0 0 10px}
+.ficha ul{margin:0 0 6px;padding-left:20px}.ficha li{margin:3px 0}
+.chips2{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}
+.chips2 span{background:#fff;border-radius:999px;padding:5px 11px;font:600 13px var(--in);color:var(--navy);box-shadow:0 1px 4px rgba(7,26,74,.08)}
+.chips2 span.am{background:var(--amarelo)}
 </style>
 </head>
 <body>
@@ -265,8 +292,8 @@ function shell(titulo, corpo, voltar){
   <header>${voltar?`<button id="voltar">‹</button>`:`<img src="${LOGO}" alt="">`}<div class="tt"><small>C.D.P. S. JOÃO DE PONTE</small><h1>${esc(titulo)}</h1></div>
     ${!voltar && !DEMO ? `<button id="sair">Sair</button>`:''}</header>
   <main>${DEMO?`<div class="aviso">Modo demonstração: os dados ficam só neste telemóvel.</div>`:''}${corpo}</main>
-  <nav><button data-t="jogos" class="${tab==='jogos'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Jogos</button><button data-t="plantel" class="${tab==='plantel'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 8M22 21c0-3-2-5-4-5.5"/></svg>Plantel</button>${DEMO?'':`<button data-t="treinadores" class="${tab==='treinadores'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Treinadores</button>`}</nav>`;
-  app.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; ({jogos:vJogos,plantel:vPlantel,treinadores:vTreinadores})[tab](); });
+  <nav><button data-t="jogos" class="${tab==='jogos'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Jogos</button><button data-t="plantel" class="${tab==='plantel'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 8M22 21c0-3-2-5-4-5.5"/></svg>Plantel</button><button data-t="treinos" class="${tab==='treinos'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/></svg>Treinos</button>${DEMO?'':`<button data-t="treinadores" class="${tab==='treinadores'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Treinadores</button>`}</nav>`;
+  app.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; ({jogos:vJogos,plantel:vPlantel,treinos:vExercicios,treinadores:vTreinadores})[tab](); });
   if(voltar) $('#voltar').onclick = voltar;
   const s=$('#sair'); if(s) s.onclick = async()=>{ await sb.auth.signOut(); vLogin(); };
   window.scrollTo(0,0);
@@ -520,6 +547,120 @@ function vTitulares(j, voltarA){
     const lp=$('#limparTit'); if(lp) lp.onclick=()=>{ onze=[]; selId=null; render(); };
   };
   render();
+}
+
+
+// ---------- biblioteca de exercícios ----------
+// Os exercícios estão em exercicios.js (desenhos em desenho.js). Estrelas e feedback na tabela exercicios_avaliacao.
+let BIB = null;
+async function biblioteca(){ if(!BIB){ const [a,b] = await Promise.all([import('./exercicios.js'), import('./desenho.js')]); BIB = {...a, ...b}; } return BIB; }
+const avaliacoes = {
+  async todas(){
+    if(DEMO) return JSON.parse(localStorage.getItem('conv_aval') || '{}');
+    const r = await sb.from('exercicios_avaliacao').select('*');
+    if(r.error){ if(/exercicios_avaliacao|does not exist|schema cache/i.test(r.error.message)) { toast('Falta correr o SQL dos exercícios no Supabase.'); return {}; } chk(r); }
+    return Object.fromEntries(r.data.map(a=>[a.exercicio_id, a]));
+  },
+  async guardar(id, campos){
+    if(DEMO){ const d = JSON.parse(localStorage.getItem('conv_aval') || '{}'); d[id] = {...(d[id]||{}), exercicio_id:id, ...campos, atualizado_em:new Date().toISOString()}; localStorage.setItem('conv_aval', JSON.stringify(d)); return d[id]; }
+    const { data:ses } = await sb.auth.getSession();
+    const r = await sb.from('exercicios_avaliacao').upsert({ exercicio_id:id, ...campos, atualizado_em:new Date().toISOString(), atualizado_por:ses.session?.user.email || null }).select().single();
+    chk(r); return r.data;
+  }
+};
+const filtroEx = { cat:'', sub:'', esp:'', est:'', prio:false };
+const nomeCat = (L, id) => (L.CATEGORIAS.find(c=>c.id===id)||{}).nome || id;
+const estrelasTxt = n => n ? '★'.repeat(n) + '☆'.repeat(5-n) : '';
+function passaEx(e, av){
+  const f = filtroEx, n = av[e.id]?.estrelas || 0;
+  if(f.cat && e.cat!==f.cat) return false;
+  if(f.sub && e.sub!==f.sub) return false;
+  if(f.esp==='q' && !e.q) return false;
+  if(f.esp==='m' && e.q) return false;
+  if(f.prio && !e.prio) return false;
+  if(f.est==='0' && n) return false;
+  if(f.est && f.est!=='0' && n!==+f.est) return false;
+  return true;
+}
+async function vExercicios(){
+  tab='treinos';
+  const [L, av] = await seguro(()=>Promise.all([biblioteca(), avaliacoes.todas()]));
+  const render = ()=>{
+    const y0 = scrollY;
+    const lista = L.EXERCICIOS.filter(e=>passaEx(e, av));
+    const cat = L.CATEGORIAS.find(c=>c.id===filtroEx.cat);
+    const chip = (k, v, t) => `<button class="fil ${filtroEx[k]===v?'on':''}" data-k="${k}" data-v="${esc(v)}">${t}</button>`;
+    const nAval = L.EXERCICIOS.filter(e=>av[e.id]?.estrelas || av[e.id]?.feedback).length;
+    shell('Exercícios', `
+      <div class="filtros">
+        <div class="rolo">${chip('cat','','Todas')}${L.CATEGORIAS.map(c=>chip('cat',c.id,esc(c.nome))).join('')}</div>
+        ${cat?.subs ? `<div class="rolo">${chip('sub','','Todas')}${cat.subs.map(s=>chip('sub',s,esc(s))).join('')}</div>` : ''}
+        <div class="seg">${[['','Todos'],['q','1/4 (segunda)'],['m','Só 1/2']].map(([v,t])=>`<button data-esp="${v}" class="${filtroEx.esp===v?'on':''}">${t}</button>`).join('')}</div>
+        <div class="rolo">${chip('est','','Todas ★')}${[5,4,3,2,1].map(n=>chip('est',String(n),n+'★')).join('')}${chip('est','0','Sem nota')}<button class="fil ${filtroEx.prio?'on':''}" id="fprio">Prioridades</button></div>
+      </div>
+      <h2>${filtroEx.cat ? esc(nomeCat(L, filtroEx.cat)) : 'Todos'} <span class="pill">${lista.length}</span></h2>
+      ${lista.map(e=>{ const a = av[e.id]||{};
+        return `<div class="card exl" data-id="${e.id}"><div class="thumb">${L.desenhar(e)}</div><div class="info">
+          <b>${esc(e.titulo)}${e.prio?'<span class="tag">Prioridade</span>':''}</b>
+          <small>${esc(e.sub || nomeCat(L, e.cat))} · ${e.dur} min · ${e.q?'1/4':'1/2'}</small>
+          <div class="est ${a.estrelas?'':'v'}">${a.estrelas ? estrelasTxt(a.estrelas) : 'sem nota'}${a.feedback?' · 💬':''}</div></div></div>`; }).join('') || '<div class="card vazio">Nenhum exercício com estes filtros.</div>'}
+      <button class="btn sec" id="exportar">Copiar avaliações para o Claude</button>
+      <div style="text-align:center;color:var(--mut);font-size:13px;margin-top:8px">${nAval} de ${L.EXERCICIOS.length} exercícios avaliados</div>`);
+    scrollTo(0, y0);
+    app.querySelectorAll('.fil[data-k]').forEach(b=>b.onclick=()=>{ filtroEx[b.dataset.k]=b.dataset.v; if(b.dataset.k==='cat') filtroEx.sub=''; render(); });
+    app.querySelectorAll('[data-esp]').forEach(b=>b.onclick=()=>{ filtroEx.esp=b.dataset.esp; render(); });
+    $('#fprio').onclick=()=>{ filtroEx.prio=!filtroEx.prio; render(); };
+    app.querySelectorAll('.exl').forEach(el=>el.onclick=()=>vExercicio(L.EXERCICIOS.find(e=>e.id===el.dataset.id), L, av));
+    $('#exportar').onclick=()=>exportarAval(L, av);
+  };
+  render();
+}
+async function exportarAval(L, av){
+  const d = new Date().toLocaleDateString('pt-PT');
+  const linhas = L.EXERCICIOS.filter(e=>av[e.id]?.estrelas || av[e.id]?.feedback)
+    .sort((a,b)=>(av[b.id].estrelas||0)-(av[a.id].estrelas||0))
+    .map(e=>{ const a=av[e.id]; return `- [${e.id}] ${e.titulo} — ${a.estrelas?a.estrelas+'★':'sem nota'}${a.feedback?` — feedback: ${a.feedback.replace(/\s*\n\s*/g,' / ')}`:''}`; });
+  const sem = L.EXERCICIOS.filter(e=>!av[e.id]?.estrelas).map(e=>e.id);
+  const txt = `Avaliações da biblioteca de exercícios (${d})\n${linhas.join('\n') || '(nenhuma ainda)'}\nSem nota (${sem.length}): ${sem.join(', ')}`;
+  try{ await navigator.clipboard.writeText(txt); toast('Copiado. Cola na conversa com o Claude.'); }
+  catch(e){ shell('Avaliações', `<div class="card"><div style="font-size:14px;color:var(--mut);margin-bottom:8px">Copia este texto e cola na conversa com o Claude.</div><textarea style="min-height:320px;font-size:13px" readonly>${esc(txt)}</textarea></div>`, vExercicios); app.querySelector('textarea').select(); }
+}
+function vExercicio(e, L, av){
+  const a = av[e.id] || {};
+  const voltar = ()=>vExercicios();
+  shell(e.titulo, `
+    <div class="fig">${L.desenhar(e)}</div>
+    <div class="leg">${L.LEGENDA}</div>
+    <div class="leg"><span><i style="background:#ff7a1a"></i>ataca</span><span><i style="background:#1f6fe5"></i>defende / sai</span><span><i style="background:#ffd400"></i>apoio</span><span><i style="background:#151515"></i>GR</span><span><i style="background:#fff"></i>treinador</span></div>
+    <div class="chips2">${e.prio?'<span class="am">Prioridade</span>':''}<span>${esc(nomeCat(L, e.cat))}${e.sub?' · '+esc(e.sub):''}</span><span>${esc(e.dif)}</span><span>${e.dur} min</span><span>${e.q?'Dá para 1/4':'Só 1/2 campo'}</span><span>${esc(e.momento)}</span></div>
+    <div class="card" style="margin-top:14px">
+      <label style="margin-top:0;text-align:center">A tua nota</label>
+      <div class="estrelas">${[1,2,3,4,5].map(n=>`<button data-n="${n}" class="${(a.estrelas||0)>=n?'on':''}" aria-label="${n} estrelas">★</button>`).join('')}</div>
+      <label>Feedback para o Claude</label>
+      <textarea id="fb" placeholder="O que correu bem ou mal, o que mudar…">${esc(a.feedback||'')}</textarea>
+      <button class="btn" id="gfb">Guardar feedback</button>
+      ${a.atualizado_em?`<div style="color:var(--mut);font-size:12px;margin-top:8px;text-align:center">Última alteração: ${new Date(a.atualizado_em).toLocaleDateString('pt-PT')}${a.atualizado_por?' · '+esc(a.atualizado_por.split('@')[0]):''}</div>`:''}
+    </div>
+    <div class="card ficha">
+      <p><b>Objetivo:</b> ${esc(e.objetivo)}</p>
+      <p><b>Atletas:</b> ${esc(e.atletas)}</p>
+      <p><b>Espaço:</b> ${esc(e.espaco)} ${e.q?'Dá para 1/4.':esc(e.qNota||'Não dá em 1/4.')}</p>
+      <p><b>Material:</b> ${esc(e.material)}</p>
+      <h2 style="margin:16px 0 6px">Descrição</h2><p>${esc(e.descricao)}</p>
+      <h2 style="margin:16px 0 6px">Pontos de atenção</h2><ul>${e.pontos.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
+      <h2 style="margin:16px 0 6px">Progressão</h2><p>${esc(e.progressao)}</p>
+    </div>`, voltar);
+  app.querySelectorAll('.estrelas button').forEach(b=>b.onclick=async()=>{
+    const n = +b.dataset.n, novo = a.estrelas===n ? null : n;
+    const r = await seguro(()=>avaliacoes.guardar(e.id, { estrelas:novo, feedback:$('#fb').value.trim() || a.feedback || null }));
+    av[e.id] = r; Object.assign(a, r);
+    app.querySelectorAll('.estrelas button').forEach(x=>x.classList.toggle('on', (novo||0) >= +x.dataset.n));
+    toast(novo ? `${novo} ★ guardado` : 'Nota apagada');
+  });
+  $('#gfb').onclick=async()=>{
+    const r = await seguro(()=>avaliacoes.guardar(e.id, { estrelas:a.estrelas ?? null, feedback:$('#fb').value.trim() || null }));
+    av[e.id] = r; Object.assign(a, r); toast('Feedback guardado');
+  };
 }
 
 // ---------- treinadores ----------
