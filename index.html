@@ -169,6 +169,7 @@ textarea{min-height:76px;resize:vertical}
 #login .link{background:none;border:0;color:rgba(255,255,255,.75);font:600 14px var(--in);text-decoration:underline;margin-top:16px;padding:6px}
 @media(max-width:380px){nav button{padding:7px 9px 6px;min-width:56px}}
 /* planear treinos */
+.fase{width:auto;max-width:100%;padding:4px 0;border:0;background:none;font:800 18px/1.1 var(--bc);text-transform:uppercase;color:var(--navy)}
 .cg{display:inline-block;border-radius:6px;padding:1px 7px;font:700 11px var(--in);color:#fff}
 .cg.baixa,.cgs button.on.baixa{background:#2e7d4f}.cg.media,.cgs button.on.media{background:#b45f06}.cg.alta,.cgs button.on.alta{background:#c62828}
 .cgs button.on{color:#fff}
@@ -796,7 +797,7 @@ function vExercicio(e, L, av){
 }
 
 // ---------- montar treinos ----------
-// Tabela treinos: data, hora, espaco ('q' 1/4 | 'm' 1/2), objetivo, notas, carga ('baixa'|'media'|'alta'), blocos jsonb = [{ min, ex:[id] ou [id, id] (2 estações) }].
+// Tabela treinos: data, hora, espaco ('q' 1/4 | 'm' 1/2), objetivo, notas, carga ('baixa'|'media'|'alta'), blocos jsonb = [{ fase, min, ex:[id] ou [id, id] (2 estações) }].
 const treinosDb = {
   async todos(){
     if(DEMO) return JSON.parse(localStorage.getItem('conv_treinos') || '[]').sort((a,b)=>(b.data||'').localeCompare(a.data||''));
@@ -874,6 +875,8 @@ async function vSemana(seg, colados){
 async function vPlano(dias, lista, sem = null){
   const [{ L, todos }, av] = await seguro(()=>Promise.all([exTodos(), avaliacoes.todas()]));
   dias.forEach(t=>Object.assign(t, { hora:t.hora ? t.hora.slice(0, 5) : null, objetivo:t.objetivo||'', notas:t.notas||'', carga:t.carga||null, blocos:t.blocos||[] }));
+  // Treinos antigos ou colados sem fase: deduz-se do exercício.
+  dias.forEach(t=>t.blocos.forEach((b, i)=>{ b.fase ||= L.faseDe(todos.find(e=>e.id===b.ex[0]), i); }));
   const foto = () => JSON.stringify(dias);
   let orig = foto();
   let ativo = 0, yT = 0;
@@ -911,7 +914,7 @@ async function vPlano(dias, lista, sem = null){
       <small>Carga ${CARGA_TXT[L.cargaEx(e)].toLowerCase()} · ${esc(e.sub || nomeCat(L, e.cat))}</small>
       ${rep.has(id)?'<span class="alerta">Repetido na semana</span>':''}${t.espaco==='q' && !e.q?'<span class="alerta">Não cabe em 1/4</span>':''}
       ${e.atletas?`<small class="atl">Atletas: ${esc(e.atletas)}</small>`:''}</div>` : '<div class="info"><b>Exercício removido</b></div>'}
-      <div class="acs"><button class="icon" data-tr="${i}:${j}" aria-label="Trocar por outro parecido">↻</button><button class="icon" data-rm="${i}:${j}" aria-label="Tirar">✕</button></div></div>`; };
+      <div class="acs"><button class="icon" data-tr="${i}:${j}" aria-label="Trocar exercício">⇄</button><button class="icon" data-rm="${i}:${j}" aria-label="Tirar">✕</button></div></div>`; };
 
   const render = (foco, y = scrollY)=>{
     const t = dias[ativo], m = minTotal(t), rep = usadosFora(ativo), ids = idsDe(t);
@@ -929,10 +932,10 @@ async function vPlano(dias, lista, sem = null){
       </details>
       <button class="btn ${sem||t.blocos.length?'sec':'amarelo'}" id="sug" style="margin:0 0 4px">${t.blocos.length?'Outra sugestão':'Sugerir treino'}</button>
       <h2>Exercícios <span class="pill" id="tmin" style="${m>75?'background:#d32f2f;color:#fff':''}">${m} min</span></h2>
-      ${t.blocos.length?'<div style="color:var(--mut);font-size:13px;margin:-4px 0 10px">↻ troca por outro parecido. Toca no exercício para o ver.</div>':''}
+      ${t.blocos.length?'<div style="color:var(--mut);font-size:13px;margin:-4px 0 10px">⇄ mostra 3 semelhantes para trocar. Toca no exercício para o ver.</div>':''}
       ${t.blocos.map((b,i)=>`<div class="card bloco">
-        <div style="display:flex;align-items:center;gap:8px"><b style="flex:1">${i+1}.${b.ex.length>1?' 2 estações':''}</b>
-          <input data-min="${i}" type="number" inputmode="numeric" min="0" value="${b.min}" aria-label="Minutos" style="width:64px;margin:0;padding:8px;text-align:center"> <span>min</span>
+        <div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><select class="fase" data-fase="${i}" aria-label="Fase do treino">${L.FASES.map(f=>`<option ${b.fase===f?'selected':''}>${f}</option>`).join('')}</select>${b.ex.length>1?'<small style="color:var(--mut)">2 estações</small>':''}</div>
+          <input data-min="${i}" type="number" inputmode="numeric" min="0" value="${b.min}" aria-label="Minutos" style="width:50px;margin:0;padding:8px 2px;text-align:center"> <span>min</span>
           <button class="icon" data-up="${i}" aria-label="Passar para cima" style="${i?'':'visibility:hidden'}">↑</button><button class="icon" data-dn="${i}" aria-label="Passar para baixo" style="${i<t.blocos.length-1?'':'visibility:hidden'}">↓</button></div>
         ${b.ex.map((_,j)=>linhaEx(t, i, j, rep)).join('')}
         ${b.ex.length<2?`<button class="btn sec" data-est="${i}" style="margin-top:4px;padding:9px;font-size:16px">+ 2.ª estação</button>`:''}
@@ -973,17 +976,15 @@ async function vPlano(dias, lista, sem = null){
     liga('[data-up]', b=>troca(+b.dataset.up-1, +b.dataset.up));
     liga('[data-dn]', b=>troca(+b.dataset.dn, +b.dataset.dn+1));
     liga('[data-rm]', b=>{ const [i,j] = b.dataset.rm.split(':').map(Number); t.blocos[i].ex.splice(j,1); if(!t.blocos[i].ex.length) t.blocos.splice(i,1); render(); });
+    const escolher = feito=>{ yT=scrollY; escolherEx(L, todos, t.espaco, feito, voltarAqui, new Set([...usadosFora(ativo), ...idsDe(t)])); };
+    // Trocar: 3 semelhantes, ou procurar na biblioteca. Mantém a fase e os minutos.
     liga('[data-tr]', b=>{ const [i,j] = b.dataset.tr.split(':').map(Number);
-      if(!pronto(ativo)) return;
-      const eraAuto = JSON.stringify(t.blocos)===auto[ativo];
-      vistos[ativo].add(t.blocos[i].ex[j]);
-      let id = L.trocarEx(t.blocos, i, j, contexto(ativo));
-      if(!id){ vistos[ativo].clear(); vistos[ativo].add(t.blocos[i].ex[j]); id = L.trocarEx(t.blocos, i, j, contexto(ativo)); } // já mostrou todos: recomeça
-      if(!id) return toast('Não há outro exercício que sirva aqui');
-      t.blocos[i].ex[j] = id; vistos[ativo].add(id); if(eraAuto) auto[ativo] = JSON.stringify(t.blocos); render(); });
-    const escolher = (feito)=>{ yT=scrollY; escolherEx(L, todos, t.espaco, feito, voltarAqui, new Set([...usadosFora(ativo), ...idsDe(t)])); };
+      const por = id=>{ t.blocos[i].ex[j] = id; render(i); }, atual = exPorId(t.blocos[i].ex[j]) || {}; yT=scrollY;
+      const usados = new Set([...usadosFora(ativo), ...idsDe(t)]);
+      vTrocar(L, atual, L.semelhantes(t.blocos, i, j, contexto(ativo)), por, voltarAqui, voltar=>escolherEx(L, todos, t.espaco, por, voltar, usados, atual)); });
+    app.querySelectorAll('[data-fase]').forEach(x=>x.onchange=()=>{ t.blocos[+x.dataset.fase].fase = x.value; });
     liga('[data-est]', b=>escolher(id=>{ t.blocos[+b.dataset.est].ex.push(id); render(+b.dataset.est); }));
-    $('#addex').onclick=()=>{ ler(); escolher(id=>{ t.blocos.push({ min:exPorId(id)?.dur||10, ex:[id] }); render(t.blocos.length-1); }); };
+    $('#addex').onclick=()=>{ ler(); escolher(id=>{ const e = exPorId(id); t.blocos.push({ fase:L.faseDe(e, t.blocos.length), min:e?.dur||10, ex:[id] }); render(t.blocos.length-1); }); };
     // gravar e apagar
     $('#gravar').onclick=async()=>{ ler();
       const com = dias.map((_,i)=>i).filter(i=>dias[i].blocos.length);
@@ -1008,7 +1009,7 @@ async function vPlano(dias, lista, sem = null){
 // ---------- colar treinos preparados no chat com o Claude ----------
 // Formato (JSON), um ou vários treinos:
 // [{ "data":"2026-12-23", "hora":"19:00", "espaco":"m" (ou "q" = 1/4), "carga":"baixa"|"media"|"alta", "objetivo":"…", "notas":"…",
-//    "blocos":[ { "min":10, "ex":["id"] }, { "min":15, "ex":["id1","id2"] } ] }]   (2 ids = 2 estações ao mesmo tempo)
+//    "blocos":[ { "fase":"Aquecimento" (opcional), "min":10, "ex":["id"] }, { "min":15, "ex":["id1","id2"] } ] }]   (2 ids = 2 estações ao mesmo tempo)
 async function vColarTreinos(){
   const [{ L, todos }, existentes] = await seguro(()=>Promise.all([exTodos(), treinosDb.todos()]));
   const exPorId = id => todos.find(e=>e.id===id);
@@ -1024,7 +1025,7 @@ async function vColarTreinos(){
       const q = `Treino ${n+1}: `;
       if(!x || !Array.isArray(x.blocos) || !x.blocos.length) throw new Error(q+'não tem exercícios.');
       if(x.data && !/^\d{4}-\d{2}-\d{2}$/.test(x.data)) throw new Error(q+`data inválida (${x.data}).`);
-      const blocos = x.blocos.map(b=>({ min:Math.max(0, Math.round(+b.min || 0)), ex:(Array.isArray(b.ex) ? b.ex : [b.ex]).filter(Boolean).map(String).slice(0, 2) })).filter(b=>b.ex.length);
+      const blocos = x.blocos.map(b=>({ ...(L.FASES.includes(b.fase) ? { fase:b.fase } : {}), min:Math.max(0, Math.round(+b.min || 0)), ex:(Array.isArray(b.ex) ? b.ex : [b.ex]).filter(Boolean).map(String).slice(0, 2) })).filter(b=>b.ex.length);
       const faltam = blocos.flatMap(b=>b.ex).filter(id=>!exPorId(id));
       if(faltam.length) throw new Error(q+`não encontro estes exercícios: ${faltam.join(', ')}.`);
       return { data:x.data || null, hora:x.hora ? String(x.hora).slice(0, 5) : null, espaco:x.espaco==='q' ? 'q' : 'm',
@@ -1059,8 +1060,8 @@ async function vColarTreinos(){
   };
   render();
 }
-function fichaEx(L, e, voltar, adicionar){
-  const bt = n => adicionar ? `<button class="btn amarelo" id="add${n}" ${n===1?'':'style="margin-top:4px"'}>+ Adicionar ao treino</button>` : '';
+function fichaEx(L, e, voltar, adicionar, txtBt = '+ Adicionar ao treino'){
+  const bt = n => adicionar ? `<button class="btn amarelo" id="add${n}" ${n===1?'':'style="margin-top:4px"'}>${txtBt}</button>` : '';
   shell(e.titulo, `
     ${bt(1)}
     <div class="fig" style="margin-top:12px">${L.desenhar(e)}</div>
@@ -1076,8 +1077,28 @@ function fichaEx(L, e, voltar, adicionar){
     ${bt(2)}`, voltar);
   if(adicionar) $('#add1').onclick = $('#add2').onclick = adicionar;
 }
-function escolherEx(L, todos, espaco, escolher, voltar, usados = new Set()){
-  const f = { fonte:'equipa', cat:'', q:'' };
+// Trocar um exercício: 3 semelhantes de cada vez, com a biblioteca à mão se nenhum servir.
+function vTrocar(L, atual, lista, escolher, voltar, biblio){
+  let n = 0;
+  const render = ()=>{
+    const tres = lista.slice(n, n+3);
+    shell('Trocar exercício', `
+      ${atual.titulo ? `<div style="color:var(--mut);font-size:14px">Em vez de: <b style="color:var(--navy)">${esc(atual.titulo)}</b></div>` : ''}
+      <h2 style="margin-top:16px">Semelhantes</h2>
+      ${tres.map(e=>`<div class="card"><div class="exl" data-id="${esc(e.id)}" style="padding:0"><div class="thumb">${L.desenhar(e)}</div><div class="info"><b>${esc(e.titulo)}</b>
+        <small>Carga ${CARGA_TXT[L.cargaEx(e)].toLowerCase()} · ${esc(e.sub || nomeCat(L, e.cat))}</small><small style="white-space:normal">${esc(e.objetivo)}</small></div></div>
+        <button class="btn" data-usar="${esc(e.id)}" style="padding:10px;font-size:16px">Usar este</button></div>`).join('') || '<div class="card vazio">Não há semelhantes que sirvam aqui.</div>'}
+      ${lista.length>3 ? '<button class="btn sec" id="outros">Ver outros 3</button>' : ''}
+      <button class="btn amarelo" id="biblio">Pesquisar na biblioteca</button>`, voltar, { semNav:true });
+    app.querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>fichaEx(L, lista.find(e=>e.id===el.dataset.id), render, ()=>escolher(el.dataset.id), 'Trocar por este'));
+    app.querySelectorAll('[data-usar]').forEach(b=>b.onclick=()=>escolher(b.dataset.usar));
+    const o = $('#outros'); if(o) o.onclick=()=>{ n = n+3<lista.length ? n+3 : 0; render(); };
+    $('#biblio').onclick=()=>biblio(render);
+  };
+  render();
+}
+function escolherEx(L, todos, espaco, escolher, voltar, usados = new Set(), atual = null){ // atual = exercício a substituir
+  const f = { fonte:atual?.fonte ? 'geral' : 'equipa', cat:atual?.cat||'', q:'' };
   const lista = ()=>{
     const termos = termosPesq(f.q);
     if(termos.length) return todos.filter(e=>procura(L, e, termos) && (espaco!=='q' || e.q));
@@ -1089,10 +1110,11 @@ function escolherEx(L, todos, espaco, escolher, voltar, usados = new Set()){
     app.querySelectorAll('#res .exl').forEach(el=>el.onclick=()=>verEx(todos.find(e=>e.id===el.dataset.id)));
     $('#filtros').style.display = f.q ? 'none' : '';
   };
-  const verEx = e=>fichaEx(L, e, render, ()=>escolher(e.id));
+  const verEx = e=>fichaEx(L, e, render, ()=>escolher(e.id), atual ? 'Trocar por este' : undefined);
   const render = ()=>{
     const base = todos.filter(e=>f.fonte==='geral' ? e.fonte : !e.fonte), cats = L.CATEGORIAS.filter(c=>base.some(e=>e.cat===c.id));
-    shell('Escolher exercício', `
+    shell(atual ? 'Trocar exercício' : 'Escolher exercício', `
+      ${atual?.titulo ? `<div style="color:var(--mut);font-size:14px;margin:0 0 10px">Em vez de: <b style="color:var(--navy)">${esc(atual.titulo)}</b></div>` : ''}
       <input id="pesq" type="search" placeholder="Pesquisar (ex.: cabeça, cruzamento, rondo)" value="${esc(f.q)}" style="margin:0 0 10px">
       <div id="filtros">
         <div class="seg" style="margin-bottom:10px">${[['equipa','Da equipa'],['geral','Geral']].map(([v,x])=>`<button data-f="${v}" class="${f.fonte===v?'on':''}">${x}</button>`).join('')}</div>
