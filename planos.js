@@ -51,7 +51,7 @@ function pesoTema(e, objetivo){
   if(tema) return Math.max(tema.pesos[`${e.cat}/${e.sub}`] || 0, tema.pesos[e.cat] || 0) + (tema.kw.test(txt) ? 4 : 0);
   // objetivo escrito à mão: conta as palavras (pelo radical) que aparecem no exercício
   const ps = norm(objetivo).split(/[^a-z0-9]+/).filter(w=>w.length>3 || /\dx\d/.test(w)).map(w=>w.length>6 ? w.slice(0, 6) : w.slice(0, 5));
-  return Math.min(8, ps.filter(w=>norm(`${txt} ${e.sub||''} ${e.descricao}`).includes(w)).length * 4);
+  return Math.min(8, ps.filter(w=>norm(`${txt} ${e.sub||''} ${e.descricao || e.joga.join(' ')}`).includes(w)).length * 4);
 }
 
 // Serve para esta parte do treino? Devolve pontos, ou null se não serve.
