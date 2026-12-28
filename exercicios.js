@@ -1,6 +1,8 @@
 // Biblioteca de exercícios (Iniciados, 1 só GR, 24 a 30 atletas, 2 treinadores, até 10 bolas).
 // Para acrescentar/remover: editar a lista EXERCICIOS. O "id" nunca muda (as estrelas e o feedback
 // ficam guardados no Supabase, na tabela exercicios_avaliacao, por esse id).
+// carga: 'baixa' | 'media' | 'alta'. org: 'todos' (ocupa o plantel), 'metade' (12 a 15, precisa de 2.ª estação),
+// 'dividir' (grupos iguais: serve para todos ou só para meio plantel). gr:true = usa o guarda-redes. Usado nas sugestões (planos.js).
 // Desenho: ver desenho.js (vistas M/Mf = meio campo, Q/Qf = 1/4 de campo).
 
 export const CATEGORIAS = [
@@ -60,7 +62,7 @@ function roda(x, y, det){
 
 export const EXERCICIOS = [
 // ================= 1. AQUECIMENTO =================
-{ id:'aq-quadrado', cat:'aquecimento', titulo:'Passe e segue em quadrado', dif:'Fácil', momento:'Início', q:true, dur:10,
+{ id:'aq-quadrado', cat:'aquecimento', titulo:'Passe e segue em quadrado', dif:'Fácil', momento:'Início', q:true, dur:10, carga:'baixa', org:'todos',
   objetivo:'Ativar com bola, passe curto e receção.',
   atletas:'4 grupos de 6 a 8, um por quadrado.', espaco:'4 quadrados de 12×12 m.', material:'4 bolas, 16 cones.',
   descricao:'2 atletas em cada cone (fila). O primeiro passa para o cone seguinte e corre atrás do passe. Ao apito muda o sentido. A meio, acrescenta exercícios de mobilidade na corrida (skipping, rotação de anca).',
@@ -70,7 +72,7 @@ export const EXERCICIOS = [
   view:{ v:'Qf', nogoal:true },
   els:[...quadrado(6, 4.5, 11, true), ...quadrado(33, 4.5, 11), ...quadrado(6, 21, 11), ...quadrado(33, 21, 11), T(25, 19, 'passa e segue o passe')] },
 
-{ id:'aq-andebol-cabeca', cat:'aquecimento', titulo:'Andebol de cabeça', prio:true, dif:'Fácil', momento:'Início', q:true, dur:12,
+{ id:'aq-andebol-cabeca', cat:'aquecimento', titulo:'Andebol de cabeça', prio:true, dif:'Fácil', momento:'Início', q:true, dur:12, carga:'media', org:'todos',
   objetivo:'Perder o medo da bola na cabeça, ativar e comunicar.',
   atletas:'2 jogos de 6×6 ou 7×7 (um por treinador).', espaco:'2 campos de 25×30 m (metade do 1/4 cada).',
   material:'2 bolas, coletes de 2 cores, campo A com as 2 balizas móveis, campo B com as 2 minibalizas.',
@@ -86,7 +88,7 @@ export const EXERCICIOS = [
     P('o', 33, 10), P('o', 40, 22), P('o', 45, 13), P('b', 37, 15), P('b', 43, 25), P('b', 33, 24),
     T(13, 31, 'A · balizas'), T(39.5, 31, 'B · minibalizas'), T(12.5, 4.5, 'golo só de cabeça')] },
 
-{ id:'aq-coordenacao', cat:'aquecimento', titulo:'Coordenação com passe final', dif:'Fácil', momento:'Início', q:true, dur:10,
+{ id:'aq-coordenacao', cat:'aquecimento', titulo:'Coordenação com passe final', dif:'Fácil', momento:'Início', q:true, dur:10, carga:'media', org:'todos',
   objetivo:'Coordenação, apoios rápidos e passe após esforço.',
   atletas:'2 circuitos, 12 a 15 por circuito, em 3 filas.', espaco:'2 zonas de 15×20 m.', material:'Cones (6 por fila), 6 bolas.',
   descricao:'Cada fila tem 6 cones em linha a 1 m. O atleta faz o padrão de apoios indicado (1 pé por intervalo, 2 pés, lateral), recebe passe de um colega a 8 m e devolve. Segue para o fim da fila do colega.',
@@ -101,7 +103,7 @@ export const EXERCICIOS = [
       return e; })),
     T(7.5, 2.6, 'apoios'), T(14.5, 2.6, 'recebe e devolve', 'start'), T(12, 12.1, 'troca: passa a passar', 'middle', 1.15)] },
 
-{ id:'aq-ativacao', cat:'aquecimento', titulo:'Ativação sem bola (11+ adaptado)', dif:'Fácil', momento:'Início', q:true, dur:10,
+{ id:'aq-ativacao', cat:'aquecimento', titulo:'Ativação sem bola (11+ adaptado)', dif:'Fácil', momento:'Início', q:true, dur:10, carga:'baixa', org:'todos',
   objetivo:'Prevenção de lesões e ativação geral.',
   atletas:'Todos, em 6 filas.', espaco:'Corredor de 20 m de largura por 20 m.', material:'12 cones.',
   descricao:'Corridas de ida e volta entre duas linhas de cones: corrida leve, abrir e fechar a anca, contacto ombro com ombro com o colega, deslocamento lateral, travagem e arranque, e no fim 3 acelerações a 70, 80 e 90%.',
@@ -114,7 +116,7 @@ export const EXERCICIOS = [
     T(19, 2.2, 'ida: exercício (20 m)'), T(19, 34, 'volta a trote')] },
 
 // ================= 2. TÉCNICA OFENSIVA =================
-{ id:'to-triangulos', cat:'tec-of', sub:'Passe', titulo:'Triângulos de passe', dif:'Fácil', momento:'Início', q:true, dur:12,
+{ id:'to-triangulos', cat:'tec-of', sub:'Passe', titulo:'Triângulos de passe', dif:'Fácil', momento:'Início', q:true, dur:12, carga:'baixa', org:'dividir',
   objetivo:'Passe curto e médio com os dois pés, com apoio de corpo.',
   atletas:'6 grupos de 4 a 5 (2 estações de 3 triângulos).', espaco:'Triângulos de 10 a 15 m de lado.', material:'6 bolas, 18 cones.',
   descricao:'Passe para o cone seguinte e segue o passe. 3 min com cada regra: pé direito, pé esquerdo, 2 toques, 1 toque.',
@@ -130,7 +132,7 @@ export const EXERCICIOS = [
       return e; }),
     T(18, 17.6, 'passa e segue o passe')] },
 
-{ id:'to-rececao', cat:'tec-of', sub:'Receção orientada', titulo:'Receber para o lado livre', dif:'Médio', momento:'Início', q:true, dur:12,
+{ id:'to-rececao', cat:'tec-of', sub:'Receção orientada', titulo:'Receber para o lado livre', dif:'Médio', momento:'Início', q:true, dur:12, carga:'baixa', org:'dividir',
   objetivo:'Receber já virado para o espaço livre, sem parar a bola.',
   atletas:'6 grupos de 4 a 5.', espaco:'Corredores de 15×10 m.', material:'6 bolas, cones de 2 cores.',
   descricao:'A passa a B, que está entre duas portas de cones (vermelha à esquerda, amarela à direita). Antes de a bola chegar, A grita uma cor. B recebe com o primeiro toque para essa porta, sai por ela e passa a C, no outro lado.',
@@ -146,7 +148,7 @@ export const EXERCICIOS = [
       return e; })),
     T(5, 0, 'grita a cor', 'start')] },
 
-{ id:'to-conducao', cat:'tec-of', sub:'Condução', titulo:'Condução com mudança de direção', dif:'Fácil', momento:'Início', q:true, dur:10,
+{ id:'to-conducao', cat:'tec-of', sub:'Condução', titulo:'Condução com mudança de direção', dif:'Fácil', momento:'Início', q:true, dur:10, carga:'media', org:'dividir',
   objetivo:'Conduzir de cabeça levantada e mudar de direção.',
   atletas:'6 filas de 4 a 5.', espaco:'6 corredores de 20 m.', material:'6 bolas, 36 cones.',
   descricao:'Cada fila tem 5 cones em ziguezague. O atleta conduz pelos cones e, no fim, passa à fila em frente, que volta no sentido contrário. Muda a superfície por série: interior, exterior, sola.',
@@ -160,7 +162,7 @@ export const EXERCICIOS = [
       return e; }),
     T(18, 35.8, '5 cones em ziguezague · passa à fila em frente')] },
 
-{ id:'to-1x1-portas', cat:'tec-of', sub:'Drible e 1x1', titulo:'1x1 para duas portas', dif:'Médio', momento:'Meio', q:true, dur:15,
+{ id:'to-1x1-portas', cat:'tec-of', sub:'Drible e 1x1', titulo:'1x1 para duas portas', dif:'Médio', momento:'Meio', q:true, dur:15, carga:'alta', org:'dividir',
   objetivo:'Encarar o defensor, fintar e acelerar.',
   atletas:'2 campos (1 por treinador), 12 a 15 por campo, em 2 filas.', espaco:'2 campos de 15×20 m.', material:'6 bolas, 2 minibalizas, cones.',
   descricao:'O defensor passa ao atacante e sai a defender. O atacante marca ao conduzir pela porta de cones da esquerda ou da direita (campo A) ou na minibaliza (campo B). Se o defensor roubar, contra-ataca para a linha de partida.',
@@ -177,7 +179,7 @@ export const EXERCICIOS = [
       e.push(n === 'A' ? dr(x0 + 9, 25, x0 + 14.6, 7.2, { k:3, s:1.9, e:0.4 }) : dr(x0 + 9, 25, x0 + 3.5, 15, { s:1.9, e:0.2 }), dr(x0 + 3.5, 15, x0 + 8, 7.8, { s:0.2, e:0.4 }));
       return e; })] },
 
-{ id:'to-tabela-remate', cat:'tec-of', sub:'Finalização', titulo:'Tabela e remate', dif:'Médio', momento:'Meio', q:true, dur:15,
+{ id:'to-tabela-remate', cat:'tec-of', sub:'Finalização', titulo:'Tabela e remate', dif:'Médio', momento:'Meio', q:true, dur:15, carga:'media', org:'metade', gr:true,
   objetivo:'Rematar com qualidade após combinação, à primeira ou com 1 toque de preparação.',
   atletas:'12 a 15 em 2 filas + 1 GR + 2 apoios. A outra metade noutra estação.', espaco:'30×30 m em frente a baliza móvel.', material:'8 a 10 bolas, 1 baliza móvel, cones.',
   descricao:'O atleta conduz, faz tabela com o apoio à entrada da área e remata. Alterna lado direito e esquerdo. Quem remata vai buscar a bola e troca com o apoio.',
@@ -194,7 +196,7 @@ export const EXERCICIOS = [
     { t:'rot', d:[12.5, 21, 20.5, 25.6], k:-1.5, s:0.6, e:1.8 }, { t:'rot', d:[23.5, 25.5, 44.8, 9.2], k:-5, s:2, e:1.8 },
     T(33, 32.5, 'conduz e faz tabela'), T(7, 25, 'remata'), T(36, 19, 'apoio vai para a outra fila', 'middle', 1.25)] },
 
-{ id:'to-cruzamento', cat:'tec-of', sub:'Cruzamento', titulo:'Cruzamento com dois a atacar', dif:'Médio', momento:'Meio', q:false, qNota:'Em 1/4 dá com a baliza móvel a meio da linha de 50 m.', dur:15,
+{ id:'to-cruzamento', cat:'tec-of', sub:'Cruzamento', titulo:'Cruzamento com dois a atacar', dif:'Médio', momento:'Meio', q:false, qNota:'Em 1/4 dá com a baliza móvel a meio da linha de 50 m.', dur:15, carga:'media', org:'metade', gr:true,
   objetivo:'Cruzar com o pé certo e para as zonas certas (1.º poste, 2.º poste, recuado).',
   atletas:'12 a 15: alas a cruzar, PL e MO a atacar, 1 GR.', espaco:'1/2 campo (área + corredor lateral).', material:'8 a 10 bolas, 1 baliza móvel, cones para marcar as 3 zonas.',
   descricao:'O MC passa ao ala, que conduz até à linha e cruza. Um atacante ataca o 1.º poste, outro o 2.º. Alterna os dois lados.',
@@ -210,7 +212,7 @@ export const EXERCICIOS = [
     ru(37, 24, 39.5, 7), ru(28, 25, 28, 7.5),
     T(40, 9.6, '1.º poste'), T(28, 9.6, '2.º poste'), T(34, 19.2, 'recuado'), T(6, 28, 'outro lado'), T(60.5, 22, 'conduz', 'end')] },
 
-{ id:'to-roda-cabeceamento', cat:'tec-of', sub:'Cabeceamento', titulo:'Roda de cabeceamento', prio:true, dif:'Fácil', momento:'Início ou meio', q:true, dur:12,
+{ id:'to-roda-cabeceamento', cat:'tec-of', sub:'Cabeceamento', titulo:'Roda de cabeceamento', prio:true, dif:'Fácil', momento:'Início ou meio', q:true, dur:12, carga:'baixa', org:'dividir',
   objetivo:'Aprender a técnica de base do cabeceamento.',
   atletas:'6 grupos de 5, cada um com 1 lançador no centro.', espaco:'6 círculos de 8 m.', material:'6 bolas (se possível bem cheias mas não duras), 12 cones.',
   descricao:'O lançador atira a bola à mão para cada atleta, que cabeceia de volta para as mãos dele. Fases de 2 min: ajoelhado, de pé parado, passo à frente, salto. Troca o lançador a cada fase.',
@@ -220,7 +222,7 @@ export const EXERCICIOS = [
   view:{ v:'Qf', nogoal:true },
   els:[...roda(9, 8.5, true), ...roda(26, 8.5), ...roda(43, 8.5), ...roda(9, 25.5), ...roda(26, 25.5), ...roda(43, 25.5), T(17.5, 17.6, 'lança à mão e o atleta cabeceia de volta')] },
 
-{ id:'to-cabeceamento-baliza', cat:'tec-of', sub:'Cabeceamento', titulo:'Cabeceamento à baliza', prio:true, dif:'Médio', momento:'Meio', q:true, dur:12,
+{ id:'to-cabeceamento-baliza', cat:'tec-of', sub:'Cabeceamento', titulo:'Cabeceamento à baliza', prio:true, dif:'Médio', momento:'Meio', q:true, dur:12, carga:'baixa', org:'metade', gr:true,
   objetivo:'Atacar a bola em corrida e cabecear para baixo, à baliza.',
   atletas:'12 a 15 em 2 filas + 1 GR + treinador a lançar.', espaco:'Área + 10 m.', material:'8 a 10 bolas, 1 baliza móvel.',
   descricao:'O treinador lança à mão da lateral da pequena área. O atleta sai da fila, ataca a bola e cabeceia para o chão, para a baliza. Depois troca de lado.',
@@ -235,7 +237,7 @@ export const EXERCICIOS = [
     T(8, 33.5, 'lança à mão', 'start'), T(7, 25, 'cabeceia para baixo', 'start'), T(23, 9.8, '2 filas')] },
 
 // ================= 3. TÉCNICA DEFENSIVA =================
-{ id:'td-encaminhar', cat:'tec-def', sub:'Posição defensiva', titulo:'Encaminhar para fora', dif:'Fácil', momento:'Início ou meio', q:true, dur:12,
+{ id:'td-encaminhar', cat:'tec-def', sub:'Posição defensiva', titulo:'Encaminhar para fora', dif:'Fácil', momento:'Início ou meio', q:true, dur:12, carga:'media', org:'dividir',
   objetivo:'Posição de lado, distância certa e levar o atacante para a linha lateral.',
   atletas:'2 estações de 12 a 15, em pares que entram à vez.', espaco:'4 corredores de 8×20 m.', material:'4 bolas, cones.',
   descricao:'O atacante conduz para passar a linha do fundo do corredor. O defensor não pode roubar na 1.ª série: só acompanha, de lado, a 1 a 2 m, e encosta-o à linha. Na 2.ª série já pode desarmar.',
@@ -250,7 +252,7 @@ export const EXERCICIOS = [
       return e; }),
     T(30.6, 35, 'linha final', 'end'), T(20.5, 7.9, 'encosta à linha', 'middle', 1.2)] },
 
-{ id:'td-desarme', cat:'tec-def', sub:'Desarme', titulo:'Roubar e sair', dif:'Médio', momento:'Meio', q:true, dur:12,
+{ id:'td-desarme', cat:'tec-def', sub:'Desarme', titulo:'Roubar e sair', dif:'Médio', momento:'Meio', q:true, dur:12, carga:'alta', org:'dividir',
   objetivo:'Escolher o momento do desarme e sair com a bola.',
   atletas:'2 estações de 12 a 15; 2 quadrados por estação, 1x1 à vez.', espaco:'4 quadrados de 10×10 m.', material:'4 bolas, cones.',
   descricao:'O atacante tem de manter a bola 15 segundos. O defensor tenta desarmar e sair a conduzir por qualquer lado do quadrado. Ponto para quem conseguir.',
@@ -265,7 +267,7 @@ export const EXERCICIOS = [
       return e; }),
     T(21.5, 17, 'rouba e sai'), T(13.5, 1.3, 'mantém 15 s')] },
 
-{ id:'td-intercecao', cat:'tec-def', sub:'Interceção', titulo:'Cortar o passe', dif:'Médio', momento:'Meio', q:true, dur:15,
+{ id:'td-intercecao', cat:'tec-def', sub:'Interceção', titulo:'Cortar o passe', dif:'Médio', momento:'Meio', q:true, dur:15, carga:'media', org:'dividir',
   objetivo:'Ler a linha de passe e antecipar.',
   atletas:'2 estações de 12 a 14: 4 atacantes de cada lado e 2 a 3 defensores no meio, a rodar.', espaco:'3 zonas de 15×10 m (total 15×30 m).', material:'3 bolas por estação, coletes, cones.',
   descricao:'Os atacantes de uma ponta tentam passar para a outra ponta pelo meio, rasteiro. Os defensores no meio tentam intercetar. Quem interceta troca com quem fez o passe.',
@@ -282,7 +284,7 @@ export const EXERCICIOS = [
       return e; }),
     T(8, 17.1, 'zona A'), T(18, 17.1, 'meio'), T(28, 17.1, 'zona B'), T(44, 9, 'interceta e', 'middle'), T(44, 11, 'troca com quem passou', 'middle', 1.25)] },
 
-{ id:'td-afastar-cabeca', cat:'tec-def', sub:'Cabeceamento defensivo', titulo:'Afastar alto e longe', prio:true, dif:'Fácil', momento:'Início ou meio', q:true, dur:12,
+{ id:'td-afastar-cabeca', cat:'tec-def', sub:'Cabeceamento defensivo', titulo:'Afastar alto e longe', prio:true, dif:'Fácil', momento:'Início ou meio', q:true, dur:12, carga:'baixa', org:'dividir',
   objetivo:'Cabecear de baixo da bola, para cima e para longe.',
   atletas:'6 grupos de 5: 1 lançador, 3 a cabecear, 1 apanha.', espaco:'6 corredores de 10×25 m.', material:'6 bolas, cones.',
   descricao:'O lançador atira alto à mão. O defensor cabeceia por cima de uma linha de cones a 10 m, para o colega no fundo. Fases de 3 min: parado, passo atrás e salto, salto com meia volta para o lado.',
@@ -298,7 +300,7 @@ export const EXERCICIOS = [
       return e; })),
     T(13, 0, 'por cima dos cones, para o colega', 'middle', 1.25)] },
 
-{ id:'td-cruzamento-2x2', cat:'tec-def', sub:'Cabeceamento defensivo', titulo:'Defender o cruzamento 2x2 + GR', prio:true, dif:'Difícil', momento:'Meio', q:false, qNota:'Em 1/4 dá com a baliza móvel a meio da linha de 50 m.', dur:15,
+{ id:'td-cruzamento-2x2', cat:'tec-def', sub:'Cabeceamento defensivo', titulo:'Defender o cruzamento 2x2 + GR', prio:true, dif:'Difícil', momento:'Meio', q:false, qNota:'Em 1/4 dá com a baliza móvel a meio da linha de 50 m.', dur:15, carga:'media', org:'metade', gr:true,
   objetivo:'Posição do corpo na área: ver a bola e o atacante, e atacar a bola primeiro.',
   atletas:'12 a 15: 2 DC + GR a defender, 2 atacantes, 2 alas a cruzar (rodam).', espaco:'1/2 campo (área + corredores).', material:'8 a 10 bolas, 1 baliza móvel, 2 minibalizas (para o contra-ataque).',
   descricao:'O ala conduz até à linha e cruza, de um lado e depois do outro. 2 defensores contra 2 atacantes, que atacam o 1.º e o 2.º poste. Se a defesa afasta ou o GR agarra, joga logo para uma das 2 minibalizas no meio-campo. Séries de 6 cruzamentos e troca.',
@@ -312,7 +314,7 @@ export const EXERCICIOS = [
     P('g', 34, 1.9, 'GR'), P('b', 36.2, 10, 'DC'), P('b', 29, 11, 'DC'), P('o', 37, 20, 'A'), P('o', 27, 19, 'A'), P('o', 62, 36, 'ALA'), P('o', 6, 36, 'ALA'),
     T(44, 3.6, '1.º poste', 'start'), T(24, 3.6, '2.º poste', 'end'), T(64, 11, 'cruza', 'end'), T(21, 25, 'afasta e sai'), T(34, 48.5, 'minibalizas no meio-campo'), T(6, 31, 'espera a vez')] },
 
-{ id:'td-marcacao-par', cat:'tec-def', sub:'Marcação', titulo:'Jogo com marcação ao par', dif:'Médio', momento:'Meio ou fim', q:true, dur:15,
+{ id:'td-marcacao-par', cat:'tec-def', sub:'Marcação', titulo:'Jogo com marcação ao par', dif:'Médio', momento:'Meio ou fim', q:true, dur:15, carga:'alta', org:'todos',
   objetivo:'Marcar um adversário de perto, ficar do lado da baliza.',
   atletas:'2 jogos de 6x6 (um por treinador). Cada atleta tem um par fixo na outra equipa.', espaco:'2 campos de 25×35 m.',
   material:'2 bolas, coletes de 2 cores, campo A com as 2 balizas móveis (GR numa, a outra sem GR), campo B com as 2 minibalizas.',
@@ -326,7 +328,7 @@ export const EXERCICIOS = [
     ...[[34, 8], [36, 22], [42, 14], [46, 26], [46, 6]].flatMap(([x, y]) => [L(x, y, x - 2.6, y + 1.4), P('o', x, y), P('b', x - 2.6, y + 1.4)]),
     B(16.3, 13), T(13, 33, 'cada um com o seu par'), T(39.5, 33, 'B · minibalizas')] },
 
-{ id:'td-cobertura', cat:'tec-def', sub:'Cobertura', titulo:'2x2 com cobertura', dif:'Médio', momento:'Meio', q:true, dur:15,
+{ id:'td-cobertura', cat:'tec-def', sub:'Cobertura', titulo:'2x2 com cobertura', dif:'Médio', momento:'Meio', q:true, dur:15, carga:'alta', org:'dividir',
   objetivo:'1.º defensor pressiona, 2.º faz cobertura em ângulo.',
   atletas:'2 estações de 12 a 15, em grupos de 4 que entram à vez.', espaco:'2 campos de 20×25 m.', material:'6 bolas, 2 minibalizas (campo A) e portas de cones (campo B).',
   descricao:'2 atacantes contra 2 defensores. Os atacantes marcam numa de 2 minibalizas/portas. O defensor mais perto da bola pressiona; o outro fica atrás, na diagonal, pronto a ajudar. Trocam de papel quando a bola muda de jogador.',
@@ -342,7 +344,7 @@ export const EXERCICIOS = [
       return e; })] },
 
 // ================= 4. RONDOS E POSSE =================
-{ id:'ro-5x2', cat:'rondos', titulo:'Rondo 5x2', dif:'Fácil', momento:'Início', q:true, dur:12,
+{ id:'ro-5x2', cat:'rondos', titulo:'Rondo 5x2', dif:'Fácil', momento:'Início', q:true, dur:12, carga:'media', org:'dividir',
   objetivo:'Passe rápido, apoios ao portador, pressão a dois.',
   atletas:'4 rondos de 7 (5 fora, 2 dentro). 2 por treinador.', espaco:'4 quadrados de 12×12 m.', material:'4 bolas (+2 de reserva), 16 cones, coletes.',
   descricao:'5 por fora passam a bola; 2 no meio tentam tocar-lhe. Quem perde a bola entra para o meio. Passe entre as pernas dos 2 do meio vale ponto.',
@@ -352,7 +354,7 @@ export const EXERCICIOS = [
   view:{ v:'Qf', nogoal:true },
   els:[...rondo(5, 4, 12, true), ...rondo(25, 4, 12), ...rondo(5, 20.5, 12), ...rondo(25, 20.5, 12), T(46, 17.5, 'perde a bola,'), T(46, 19.5, 'vai para o meio')] },
 
-{ id:'ro-4x4-jokers', cat:'rondos', titulo:'Posse 4x4 + 3 jokers', dif:'Médio', momento:'Meio', q:true, dur:15,
+{ id:'ro-4x4-jokers', cat:'rondos', titulo:'Posse 4x4 + 3 jokers', dif:'Médio', momento:'Meio', q:true, dur:15, carga:'alta', org:'dividir',
   objetivo:'Manter a bola com superioridade, ocupar o espaço, desmarcar.',
   atletas:'2 jogos de 11 (4x4 + 3 jokers que jogam com quem tem a bola).', espaco:'2 quadrados de 25×25 m.', material:'2 bolas por quadrado, coletes de 3 cores.',
   descricao:'Quem tem a bola joga com os 3 jokers (7x4). 8 passes seguidos = 1 ponto. Os jokers jogam a 1 ou 2 toques. Troca os jokers a cada série. Duração: 4 x 3 min.',
@@ -367,7 +369,7 @@ export const EXERCICIOS = [
       return e; }),
     T(13.2, 32.5, '8 passes = 1 ponto'), T(39.5, 32.5, 'J joga com quem tem a bola')] },
 
-{ id:'ro-4x2-saida', cat:'rondos', titulo:'Rondo 4x2 com saída', dif:'Médio', momento:'Meio', q:true, dur:12,
+{ id:'ro-4x2-saida', cat:'rondos', titulo:'Rondo 4x2 com saída', dif:'Médio', momento:'Meio', q:true, dur:12, carga:'media', org:'dividir',
   objetivo:'Posse sob pressão e saída rápida após roubo.',
   atletas:'4 grupos de 6 a 7 (2 rondos por treinador).', espaco:'Quadrado 10×10 m + porta de cones a 10 m.', material:'4 bolas, cones, coletes.',
   descricao:'4 por fora, 2 dentro. Se os 2 do meio roubam, saem a conduzir pela porta de cones e marcam ponto; os 4 tentam recuperar nesse percurso.',
@@ -381,7 +383,7 @@ export const EXERCICIOS = [
       if(i === 0) e.push(dr(x + 7, y + 6.3, x + 20, y + 5, { s:1.8, e:0.4 }), ru(x + 10.2, y + 5, x + 15, y + 2.5, { s:1.8, e:0.3 }), T(x + 15, y + 9.6, 'rouba e sai'));
       return e; })] },
 
-{ id:'ro-6x6-zonas', cat:'rondos', titulo:'Posse 6x6 + 2 com mudança de zona', dif:'Difícil', momento:'Meio', q:true, dur:15,
+{ id:'ro-6x6-zonas', cat:'rondos', titulo:'Posse 6x6 + 2 com mudança de zona', dif:'Difícil', momento:'Meio', q:true, dur:15, carga:'media', org:'metade',
   objetivo:'Circular a bola para o lado livre (base da saída de bola).',
   atletas:'14 por jogo (6x6 + 2 jokers); a outra metade noutra estação ou 2 jogos.', espaco:'40×25 m dividido em 2 zonas de 20×25 m.', material:'3 bolas, coletes de 3 cores, cones.',
   descricao:'5 passes numa zona e passe para um colega na outra zona = 1 ponto. A equipa defende com todos.',
@@ -396,7 +398,7 @@ export const EXERCICIOS = [
     pa(9, 9, 14, 7, { n:1 }), pa(14, 7, 20, 12, { n:2 }), pa(20, 12, 11, 22, { faint:true }), pa(20, 12, 35, 15, { n:5, k:-1 }),
     T(15.5, 3, 'zona 1'), T(36.5, 3, 'zona 2'), T(26, 33, '5 passes + mudar de zona = 1 ponto')] },
 
-{ id:'ro-transicao-2-zonas', cat:'rondos', titulo:'Rondo de transição: 2 equipas em 2 zonas', dif:'Médio', momento:'Meio', q:true, dur:15,
+{ id:'ro-transicao-2-zonas', cat:'rondos', titulo:'Rondo de transição: 2 equipas em 2 zonas', dif:'Médio', momento:'Meio', q:true, dur:15, carga:'alta', org:'todos',
   objetivo:'Manter a bola, mudar de zona com passe e reagir logo quando se perde ou se rouba.',
   atletas:'20: 2 equipas de 10, cada equipa com 5 em cada zona. Com mais atletas, 6+6 por zona ou suplentes que rodam.', espaco:'2 zonas de 20×20 m lado a lado, com 5 m entre elas. Em 1/2 campo: 2 zonas de 25×30 m.', material:'4 bolas, coletes de 2 cores, cones.',
   descricao:'Na zona onde está a bola, a equipa que a tem joga com os seus 5 contra só 3 adversários a pressionar (os outros 2 dessa equipa esperam na linha da zona). Depois de 5 passes, passa para a sua equipa na outra zona: 1 ponto. Se os 3 que pressionam roubam, passam logo para a sua equipa na outra zona: 1 ponto. Na zona que recebe a bola, os 3 da outra equipa já têm de estar a sair a pressionar.',
@@ -414,7 +416,7 @@ export const EXERCICIOS = [
     T(10.5, 33, '2 esperam', 'middle', 1.2), T(35.5, 33, '2 esperam', 'middle', 1.2), T(13, 17.2, '3 pressionam', 'middle', 1.2), T(41, 20.5, 'saem já', 'middle', 1.2)],
   rot:[{ t:'rot', d:[10.5, 27.6, 11, 22], s:0.6, e:1.6 }, { t:'rot', d:[13.5, 21, 13, 27.6], k:-1.5, s:1.8, e:0.6 }] },
 
-{ id:'ro-jogo-holandes', cat:'rondos', titulo:'Jogo holandês (3 equipas, 3 zonas)', dif:'Médio', momento:'Meio', q:true, dur:15,
+{ id:'ro-jogo-holandes', cat:'rondos', titulo:'Jogo holandês (3 equipas, 3 zonas)', dif:'Médio', momento:'Meio', q:true, dur:15, carga:'alta', org:'todos',
   objetivo:'Passe e apoios com superioridade, mudar de zona e transição rápida depois do roubo.',
   atletas:'3 equipas de 8: uma em cada ponta (A e C) e a terceira a defender. Com 30, equipas de 10.', espaco:'2 zonas de 20×26 m com um corredor de 8 m no meio (1/4). Em 1/2 campo: 2 zonas de 25×40 m e corredor de 10 m.', material:'4 bolas, coletes de 3 cores, cones.',
   descricao:'A equipa com bola tem de passar a bola por todos os seus jogadores e depois mandá-la para a equipa da outra ponta, por cima do corredor do meio. A equipa que defende está sempre em inferioridade: só 4 entram na zona da bola e seguem a bola de zona para zona (ninguém fica parado no meio). Se a bola chega à outra ponta, os defensores mantêm-se e correm para pressionar lá. Se os defensores roubam a bola, têm de a conseguir mandar para a equipa do lado contrário: só se conseguirem é que a equipa que estava a atacar passa a defender.',
@@ -434,7 +436,7 @@ export const EXERCICIOS = [
   rot:[] },
 
 // ================= 5. ORGANIZAÇÃO OFENSIVA =================
-{ id:'oo-padroes-saida', cat:'org-of', titulo:'Padrões de saída sem oposição', prio:true, dif:'Fácil', momento:'Meio', q:false, qNota:'Em 1/4 dá com um só grupo, em largura reduzida.', dur:12,
+{ id:'oo-padroes-saida', cat:'org-of', titulo:'Padrões de saída sem oposição', prio:true, dif:'Fácil', momento:'Meio', q:false, qNota:'Em 1/4 dá com um só grupo, em largura reduzida.', dur:12, carga:'baixa', org:'metade', gr:true,
   objetivo:'Cada um saber onde se colocar quando o GR tem a bola.',
   atletas:'2 grupos de 7: GR + 4 defesas + MDC + MC. Os restantes noutra estação.', espaco:'1/2 campo.', material:'6 bolas, 1 baliza móvel (ou a baliza do campo), 3 portas de cones na linha do meio-campo.',
   descricao:'O GR repõe curto. Os DC abrem até às linhas da área, os laterais sobem até à linha do MDC, o MDC baixa entre os DC. Treina 3 caminhos fixos até uma porta: (1) GR → DC → lateral → MC; (2) GR → DC → MDC → outro DC → lateral; (3) GR → MDC → MC. O treinador diz o número antes de repor.',
@@ -448,7 +450,7 @@ export const EXERCICIOS = [
     P('g', 34, 50.5, 'GR'), P('b', 16, 45.5, 'DC'), P('b', 52, 45, 'DC'), P('b', 5, 33, 'LE'), P('b', 63, 33, 'LD'), P('b', 34, 38, 'MDC'), P('b', 47, 22, 'MC'),
     T(34, 4.8, '3 portas no meio-campo'), T(16, 40.5, 'DC abrem'), T(10, 26, 'caminho 1 no desenho', 'start'), T(10, 28.2, '(2 e 3 noutras séries)', 'start', 1.25)] },
 
-{ id:'oo-saida-7x5', cat:'org-of', titulo:'Sair a jogar contra pressão 7x5', prio:true, dif:'Difícil', momento:'Meio', q:false, dur:20,
+{ id:'oo-saida-7x5', cat:'org-of', titulo:'Sair a jogar contra pressão 7x5', prio:true, dif:'Difícil', momento:'Meio', q:false, dur:20, carga:'media', org:'metade', gr:true,
   objetivo:'Sair a jogar com superioridade e decidir quando jogar longo.',
   atletas:'GR + 4 defesas + MDC + MC (azul) contra PL, MO, 2 alas e 1 MC (laranja). 12 em campo, suplentes rodam.', espaco:'1/2 campo.',
   material:'8 bolas, baliza do campo, 2 minibalizas + 1 porta de cones na linha do meio-campo, coletes.',
@@ -464,7 +466,7 @@ export const EXERCICIOS = [
     P('o', 30, 41.5, 'PL'), P('o', 31, 30.5, 'MO'), P('o', 14, 29, 'ALA'), P('o', 58, 30, 'ALA'), P('o', 46, 18, 'MC'),
     T(34, 4.5, 'meio-campo: passar por uma porta = ponto'), T(26, 47, 'PL pressiona'), T(10, 16, 'sai pelo lado livre', 'start')] },
 
-{ id:'oo-corredor', cat:'org-of', titulo:'Ataque pelo corredor até ao cruzamento', dif:'Médio', momento:'Meio', q:false, qNota:'Em 1/4 dá com a baliza móvel a meio da linha de 50 m.', dur:15,
+{ id:'oo-corredor', cat:'org-of', titulo:'Ataque pelo corredor até ao cruzamento', dif:'Médio', momento:'Meio', q:false, qNota:'Em 1/4 dá com a baliza móvel a meio da linha de 50 m.', dur:15, carga:'media', org:'metade', gr:true,
   objetivo:'Combinação lateral + ala + MC para chegar à linha e cruzar.',
   atletas:'3 atacantes de corredor (lateral, ala, MC) + PL e MO na área contra 2 defensores + GR. 12 a 15 por estação, a rodar.', espaco:'1/2 campo (corredor lateral + área).', material:'8 a 10 bolas, 1 baliza móvel, cones.',
   descricao:'O MC abre no lateral. O ala recebe e escolhe: tabela com o MC, ou passe para o lateral que passa por fora (sobreposição). Quem chega à linha cruza para PL e MO, contra 2 defensores. Alterna os lados.',
@@ -480,7 +482,7 @@ export const EXERCICIOS = [
     P('o', 44, 41, 'MC'), P('o', 58, 43, 'LAT'), P('o', 58, 27, 'ALA'), P('o', 37, 22, 'PL'), P('o', 28, 24, 'MO'),
     T(66.5, 24, 'sobreposição', 'end'), T(34, 30, 'ou tabela com o MC'), T(50, 48.5, 'MC abre no lateral')] },
 
-{ id:'oo-ataque-8x6', cat:'org-of', titulo:'Ataque 8x6 à baliza', dif:'Difícil', momento:'Meio ou fim', q:false, dur:20,
+{ id:'oo-ataque-8x6', cat:'org-of', titulo:'Ataque 8x6 à baliza', dif:'Difícil', momento:'Meio ou fim', q:false, dur:20, carga:'media', org:'metade', gr:true,
   objetivo:'Atacar com o sistema: largura dos alas, apoio do MC e MO entre linhas, PL a fixar centrais.',
   atletas:'8 atacantes (2 laterais, MDC, MC, MO, 2 alas, PL) contra 4 defesas + MDC + MC + GR. Total 15; o resto noutra estação ou a entrar por série.', espaco:'1/2 campo.',
   material:'8 bolas, baliza do campo, 2 minibalizas no meio-campo (para a defesa contra-atacar), coletes.',
@@ -497,7 +499,7 @@ export const EXERCICIOS = [
     P('w', 34, 50, 'T'), T(34, 46.6, 'treinador inicia'), T(13, 46, 'defesa contra-ataca', 'middle'), T(50, 3.2, 'golo de cruzamento = 2', 'start', 1.3)] },
 
 // ================= 6. ORGANIZAÇÃO DEFENSIVA =================
-{ id:'od-linha-4', cat:'org-def', titulo:'Deslizamentos da linha de 4', dif:'Fácil', momento:'Meio', q:false, qNota:'Em 1/4 dá, rodando o campo (largura de 50 m).', dur:12,
+{ id:'od-linha-4', cat:'org-def', titulo:'Deslizamentos da linha de 4', dif:'Fácil', momento:'Meio', q:false, qNota:'Em 1/4 dá, rodando o campo (largura de 50 m).', dur:12, carga:'baixa', org:'metade', gr:true,
   objetivo:'Linha de 4 + MDC a deslizar junta conforme a bola.',
   atletas:'4 defesas + MDC + GR a defender; 6 apoios a circular a bola à frente. 12 por estação.', espaco:'1/2 campo (largura toda).', material:'3 bolas, cones a marcar 4 corredores.',
   descricao:'Os apoios passam a bola de um lado para o outro, devagar, à mão ou com o pé. A linha desliza: o defesa do lado da bola sai, os outros fecham por dentro. Quando o apoio vira de costas, a linha sobe 5 m; quando tem a bola de frente e sem pressão, a linha baixa.',
@@ -512,7 +514,7 @@ export const EXERCICIOS = [
     P('y', 6, 33), P('y', 18, 37), P('y', 30, 38.5), P('y', 42, 37), P('y', 56, 35), P('y', 64, 31),
     T(34, 46, 'apoios circulam a bola'), T(60, 26, 'sai', 'middle'), T(30, 9, 'fecham por dentro')] },
 
-{ id:'od-defender-area', cat:'org-def', titulo:'Defender a área a cruzamentos 6x5', prio:true, dif:'Difícil', momento:'Meio', q:false, dur:15,
+{ id:'od-defender-area', cat:'org-def', titulo:'Defender a área a cruzamentos 6x5', prio:true, dif:'Difícil', momento:'Meio', q:false, dur:15, carga:'media', org:'metade', gr:true,
   objetivo:'Organização coletiva quando a bola vem de cruzamento.',
   atletas:'GR + 4 defesas + MDC contra 3 atacantes na área + 2 alas a cruzar. 12 a 14, rodando os atacantes.', espaco:'1/2 campo.', material:'10 bolas, baliza do campo, 2 minibalizas no meio-campo.',
   descricao:'O ala recebe e cruza (1 cruzamento de cada lado, alternado). Os defesas ocupam: DC no 1.º poste, DC no meio, lateral do lado contrário no 2.º poste, MDC na zona do penálti. A defesa que afasta sai para as minibalizas. 3 séries de 8 cruzamentos.',
@@ -526,7 +528,7 @@ export const EXERCICIOS = [
     P('o', 37, 17.5, 'A'), P('o', 28, 18, 'A'), P('o', 45, 18.5, 'A'), P('o', 62, 22, 'ALA'), P('o', 6, 22, 'ALA'),
     T(45, 4, '1.º poste', 'start'), T(23, 4, '2.º poste', 'end'), T(23, 13, 'penálti', 'end'), T(34, 48.5, 'afasta e sai para as minibalizas')] },
 
-{ id:'od-pressao-alta', cat:'org-def', titulo:'Pressão à saída do adversário', dif:'Difícil', momento:'Meio', q:false, dur:15,
+{ id:'od-pressao-alta', cat:'org-def', titulo:'Pressão à saída do adversário', dif:'Difícil', momento:'Meio', q:false, dur:15, carga:'alta', org:'metade', gr:true,
   objetivo:'Pressionar juntos e fechar o lado da bola.',
   atletas:'Igual à saída contra pressão 7x5, mas o foco do treinador é a equipa que pressiona (PL, MO, 2 alas, MC).', espaco:'1/2 campo.', material:'8 bolas, baliza do campo, 2 minibalizas + 1 porta, coletes.',
   descricao:'Quando o GR passa a um DC, o PL pressiona por fora (encostando a bola para a linha), o ala desse lado salta ao lateral, o MO fecha o MDC. Roubar e marcar em 10 segundos vale 3.',
@@ -540,7 +542,7 @@ export const EXERCICIOS = [
     P('o', 39, 39.5, 'PL'), P('o', 31, 30, 'MO'), P('o', 12, 26, 'ALA'), P('o', 58, 26, 'ALA'), P('o', 42, 20, 'MC'),
     T(34, 4.5, 'roubar e marcar em 10 s = 3'), T(25, 50, 'PL fecha o passe por dentro', 'end', 1.35), T(66, 22, 'ala salta ao lateral', 'end'), T(22, 33.5, 'MO fecha o MDC', 'end')] },
 
-{ id:'od-bloco-3-zonas', cat:'org-def', titulo:'Bloco compacto em 3 zonas', dif:'Médio', momento:'Fim', q:false, dur:15,
+{ id:'od-bloco-3-zonas', cat:'org-def', titulo:'Bloco compacto em 3 zonas', dif:'Médio', momento:'Fim', q:false, dur:15, carga:'media', org:'todos',
   objetivo:'Equipa curta: pouca distância entre linhas.',
   atletas:'9x9 ou 10x10 + 1 GR (todos). A equipa sem GR defende 2 minibalizas.', espaco:'1/2 campo dividido em 3 zonas de 17 m.', material:'4 bolas, 1 baliza móvel, 2 minibalizas, coletes, cones.',
   descricao:'Jogo livre. Quando a equipa está a defender, os jogadores de campo têm de estar todos em só 2 zonas seguidas. Se um defensor fica na 3.ª zona, golo do adversário vale 2.',
@@ -555,7 +557,7 @@ export const EXERCICIOS = [
     T(65.5, 9, 'zona 1', 'end'), T(65.5, 26.5, 'zona 2', 'end'), T(65.5, 44, 'zona 3', 'end'), T(34, 4.6, 'a defender: todos em 2 zonas seguidas', 'middle', 1.35)] },
 
 // ================= 7. TRANSIÇÕES =================
-{ id:'tr-5-segundos', cat:'transicoes', titulo:'Regra dos 5 segundos', dif:'Médio', momento:'Meio', q:true, dur:15,
+{ id:'tr-5-segundos', cat:'transicoes', titulo:'Regra dos 5 segundos', dif:'Médio', momento:'Meio', q:true, dur:15, carga:'alta', org:'todos',
   objetivo:'Reagir logo à perda da bola.',
   atletas:'2 jogos de 5x5 (um por treinador). O GR fica só no campo A.', espaco:'2 campos de 25×35 m.',
   material:'4 bolas, coletes, campo A com as balizas móveis (GR numa, a outra sem GR), campo B com as minibalizas.',
@@ -570,7 +572,7 @@ export const EXERCICIOS = [
     P('o', 35, 10), P('o', 43, 24), P('o', 45, 12), P('o', 33, 22), P('b', 38, 16), P('b', 48, 18), P('b', 40, 28), P('b', 31, 6), P('w', 26.2, 3, 'T', 1.4),
     T(13, 33, 'recupera em 5 s = 1 ponto'), T(39.5, 33, 'B · minibalizas'), T(26, 6.4, 'conta alto', 'middle', 1.2)] },
 
-{ id:'tr-ondas', cat:'transicoes', titulo:'Ondas 3x2 → 2x1', dif:'Médio', momento:'Meio', q:true, dur:15,
+{ id:'tr-ondas', cat:'transicoes', titulo:'Ondas 3x2 → 2x1', dif:'Médio', momento:'Meio', q:true, dur:15, carga:'alta', org:'metade', gr:true,
   objetivo:'Atacar rápido em superioridade e defender em inferioridade.',
   atletas:'12 a 15 por estação, em 3 filas de atacantes e 2 de defensores + 1 GR (o 3x2 ataca a baliza com GR; o 2x1 ataca a baliza sem GR).', espaco:'40×30 m com 2 balizas.', material:'8 bolas, 2 balizas móveis, coletes.',
   descricao:'3 atacam 2 numa baliza. Quando acaba (golo, defesa ou fora), os 2 defensores atacam a outra baliza contra 1 dos atacantes, que recua. Entra logo a onda seguinte.',
@@ -587,7 +589,7 @@ export const EXERCICIOS = [
     P('b', 2.5, 4, '', sm), P('b', 2.5, 30, '', sm), P('b', 2.5, 7, '', sm), P('b', 2.5, 27, '', sm),
     T(26, 0.8, '3x2 para a baliza com GR'), T(34, 34.6, 'depois 2x1 para a outra baliza')] },
 
-{ id:'tr-3-equipas', cat:'transicoes', titulo:'Três equipas, quem sofre sai', dif:'Médio', momento:'Fim', q:false, qNota:'Em 1/4 dá com equipas de 6 (5+GR) e o resto a esperar.', dur:18,
+{ id:'tr-3-equipas', cat:'transicoes', titulo:'Três equipas, quem sofre sai', dif:'Médio', momento:'Fim', q:false, qNota:'Em 1/4 dá com equipas de 6 (5+GR) e o resto a esperar.', dur:18, carga:'alta', org:'todos',
   objetivo:'Atacar e defender logo a seguir, com intensidade alta.',
   atletas:'3 equipas de 8 a 10 + 1 GR numa baliza (a outra sem GR, golo só rasteiro de dentro da zona).', espaco:'1/2 campo.', material:'8 bolas junto às balizas, 2 balizas móveis, coletes de 3 cores.',
   descricao:'2 equipas jogam, a 3.ª espera atrás de uma baliza. Quem sofre golo sai e a equipa de fora entra logo a atacar com bola nova. Duração 15 a 20 min.',
@@ -601,7 +603,7 @@ export const EXERCICIOS = [
     P('y', 46, 48), P('y', 49, 50.5), P('y', 52, 48), P('y', 55, 50.5), P('y', 58, 48), P('y', 61, 50.5),
     dr(46, 48, 40, 38, { s:2.4 }), T(51, 43.5, 'entra logo com bola nova', 'start', 1.35), T(34, 38, 'zona: golo rasteiro', 'middle', 1.25)] },
 
-{ id:'tr-afastar-contra', cat:'transicoes', titulo:'Afastar e sair em contra-ataque', prio:true, dif:'Difícil', momento:'Meio', q:false, dur:15,
+{ id:'tr-afastar-contra', cat:'transicoes', titulo:'Afastar e sair em contra-ataque', prio:true, dif:'Difícil', momento:'Meio', q:false, dur:15, carga:'alta', org:'metade', gr:true,
   objetivo:'Depois de defender um cruzamento, sair rápido para a frente.',
   atletas:'4 defesas + MDC + GR contra 4 atacantes + 2 alas; os alas da equipa que defende esperam no meio-campo.', espaco:'1/2 campo.', material:'10 bolas, baliza do campo, 2 minibalizas no meio-campo.',
   descricao:'O ala cruza. Se a defesa afasta ou o GR agarra, joga logo para um dos alas no meio-campo, que contra-ataca para as minibalizas contra 2 atacantes que recuam.',
@@ -616,7 +618,7 @@ export const EXERCICIOS = [
     T(13, 31, 'afasta para o ala', 'middle'), T(34, 48.5, 'contra-ataque às minibalizas'), T(44, 29, '2 atacantes recuam', 'middle', 1.3)] },
 
 // ================= 8. BOLAS PARADAS =================
-{ id:'bp-cantos-def', cat:'bolas-paradas', titulo:'Cantos defensivos', prio:true, dif:'Médio', momento:'Fim', q:true, dur:12,
+{ id:'bp-cantos-def', cat:'bolas-paradas', titulo:'Cantos defensivos', prio:true, dif:'Médio', momento:'Fim', q:true, dur:12, carga:'baixa', org:'todos',
   objetivo:'Cada um saber o seu lugar num canto contra.',
   atletas:'11 a defender (com GR) contra 6 a 8 atacantes + 1 marcador de cantos.', espaco:'Área.', material:'10 bolas, baliza do campo, coletes.',
   descricao:'Defesa mista. 4 em zona à frente da pequena área (os melhores no jogo aéreo), 3 a marcar os 3 atacantes mais perigosos, 1 no limite da área para segundas bolas, 1 a 9 m do canto, PL e um ala no meio-campo para sair. 10 cantos, alternando lados.',
@@ -632,7 +634,7 @@ export const EXERCICIOS = [
     P('b', 30, 42, 'PL'), P('b', 52, 40, 'ALA'),
     T(23.5, 7.2, 'zona', 'end', 1.3), T(46, 14, 'homem a homem', 'start', 1.3), T(34, 25.5, '2.ª bola'), T(60, 8, '9 m', 'middle', 1.3), T(41, 46, 'ficam para sair')] },
 
-{ id:'bp-cantos-of', cat:'bolas-paradas', titulo:'Cantos ofensivos (2 jogadas)', dif:'Médio', momento:'Fim', q:true, dur:12,
+{ id:'bp-cantos-of', cat:'bolas-paradas', titulo:'Cantos ofensivos (2 jogadas)', dif:'Médio', momento:'Fim', q:true, dur:12, carga:'baixa', org:'metade', gr:true,
   objetivo:'Ter 2 jogadas simples, com nome, para os cantos.',
   atletas:'7 a 8 atacantes + 1 a bater contra 6 defensores + GR.', espaco:'Área.', material:'10 bolas, baliza do campo, coletes.',
   descricao:'Jogada “1”: todos juntos na marca de penálti, saem ao mesmo tempo para 1.º poste, centro e 2.º poste; bola ao 1.º poste. Jogada “2”: canto curto para o colega que se aproxima, tabela e cruzamento da linha da área. Quem bate levanta 1 ou 2 braços.',
@@ -649,7 +651,7 @@ export const EXERCICIOS = [
     P('g', 34, 2, 'GR'), P('b', 25, 9), P('b', 43, 9), P('b', 34, 16), P('b', 22, 14), P('b', 47, 14), P('b', 52, 6),
     T(34, 19.3, 'jogada 1: juntos no penálti', 'middle', 1.3), T(58, 12.8, 'jogada 2: curto', 'middle', 1.3), T(34, 27, '2.ª bola'), T(34, 39.5, '2 ficam atrás')] },
 
-{ id:'bp-livres-laterais', cat:'bolas-paradas', titulo:'Livres laterais: defender a linha', prio:true, dif:'Médio', momento:'Fim', q:true, dur:10,
+{ id:'bp-livres-laterais', cat:'bolas-paradas', titulo:'Livres laterais: defender a linha', prio:true, dif:'Médio', momento:'Fim', q:true, dur:10, carga:'baixa', org:'metade', gr:true,
   objetivo:'Linha defensiva alta e alinhada nos livres laterais.',
   atletas:'GR + 7 a defender contra 6 atacantes + 1 a bater.', espaco:'Da linha de meio-campo até à baliza.', material:'8 bolas, baliza do campo, cones a marcar a linha.',
   descricao:'Livre a 30 m na lateral. A defesa forma linha na altura da marca de penálti, com 2 jogadores na barreira. Quando quem bate toca na bola, a linha recua a correr e ataca a bola.',
@@ -665,7 +667,7 @@ export const EXERCICIOS = [
     P('g', 34, 2, 'GR'),
     T(14, 9.3, 'linha na marca de penálti', 'start', 1.3), T(62, 33.5, 'livre a 30 m', 'end'), T(48, 6, 'recua quando bate', 'start', 1.3), T(55, 21.5, 'barreira', 'middle', 1.3)] },
 
-{ id:'bp-lancamento', cat:'bolas-paradas', titulo:'Lançamento lateral para manter a bola', dif:'Fácil', momento:'Fim', q:true, dur:10,
+{ id:'bp-lancamento', cat:'bolas-paradas', titulo:'Lançamento lateral para manter a bola', dif:'Fácil', momento:'Fim', q:true, dur:10, carga:'baixa', org:'dividir',
   objetivo:'Não perder a bola nos lançamentos.',
   atletas:'Grupos de 4 atacantes contra 3 defensores, 2 grupos (1 por treinador).', espaco:'20×20 m junto à linha lateral.', material:'6 bolas, cones, coletes.',
   descricao:'Um lança, 3 colegas movem-se: um vem curto ao pé, outro corre em profundidade, o terceiro fica de apoio atrás de quem lança. A jogada conta se a equipa fizer 3 passes depois do lançamento.',
@@ -682,7 +684,7 @@ export const EXERCICIOS = [
     T(14, 23.5, 'grupo 1'), T(40, 23.5, 'grupo 2'), T(27, 29.5, '3 passes depois do lançamento = conta')] },
 
 // ================= 9. JOGOS REDUZIDOS =================
-{ id:'jr-5x5', cat:'jogos', titulo:'Dois campos 5x5 + GR', dif:'Médio', momento:'Fim', q:true, dur:15,
+{ id:'jr-5x5', cat:'jogos', titulo:'Dois campos 5x5 + GR', dif:'Médio', momento:'Fim', q:true, dur:15, carga:'alta', org:'todos',
   objetivo:'Muitos toques na bola, 1x1 e remates.',
   atletas:'2 campos com 5x5 (GR só numa baliza do campo A; a outra sem GR). Suplentes rodam a cada 3 min.', espaco:'2 campos de 25×35 m.',
   material:'6 bolas, coletes, campo A com as 2 balizas móveis, campo B com as 2 minibalizas.',
@@ -698,7 +700,7 @@ export const EXERCICIOS = [
     P('o', 33, 9), P('o', 39, 22), P('o', 44, 12), P('o', 46, 26), P('o', 35, 27), P('b', 36, 15), P('b', 42, 18), P('b', 47, 8), P('b', 31, 21), P('b', 48, 20),
     T(13, 33, 'A · balizas, GR numa'), T(39.5, 33, 'B · minibalizas'), T(26.2, 2.4, 'vencedores sobem', 'middle', 1.2)] },
 
-{ id:'jr-cabeca-3', cat:'jogos', titulo:'Golo de cabeça vale 3', prio:true, dif:'Médio', momento:'Fim', q:true, qNota:'Em 1/4 dá com 5x5.', dur:15,
+{ id:'jr-cabeca-3', cat:'jogos', titulo:'Golo de cabeça vale 3', prio:true, dif:'Médio', momento:'Fim', q:true, qNota:'Em 1/4 dá com 5x5.', dur:15, carga:'media', org:'todos',
   objetivo:'Usar o cruzamento e o cabeceamento em jogo.',
   atletas:'7x7 + 1 GR + 2 jokers nos corredores laterais. Uma baliza com GR e outra sem GR; troca de lado a meio.', espaco:'40×50 m com corredores de 5 m em cada lado.', material:'6 bolas, 2 balizas móveis, coletes de 3 cores, cones.',
   descricao:'Jogo normal. Na baliza sem GR, só conta golo de cabeça ou rasteiro de dentro da área. Os jokers só jogam nos corredores e só podem cruzar. Golo normal vale 1, golo de cabeça vale 3. Na defesa, um alívio de cabeça para fora da área vale 1 ponto.',
@@ -714,7 +716,7 @@ export const EXERCICIOS = [
     pa(46, 31, 51.5, 33, { n:1 }), dr(51.5, 33, 51.5, 42), pa(51.5, 44, 38, 42.4, { k:3, s:2.4, e:0.4, n:2 }), ru(37, 39.5, 37.5, 42, { s:2.2, e:0.6 }),
     T(51.5, 10, 'J só cruza', 'middle', 1.3), T(34, 38, 'golo de cabeça = 3', 'middle', 1.35), T(9.5, 26, 'corredor', 'middle', 1.3), T(9.5, 28, '5 m', 'middle', 1.3)] },
 
-{ id:'jr-saida-obrigatoria', cat:'jogos', titulo:'Jogo com saída obrigatória', prio:true, dif:'Difícil', momento:'Fim', q:false, dur:20,
+{ id:'jr-saida-obrigatoria', cat:'jogos', titulo:'Jogo com saída obrigatória', prio:true, dif:'Difícil', momento:'Fim', q:false, dur:20, carga:'media', org:'todos',
   objetivo:'Sair a jogar em jogo real.',
   atletas:'9x9 ou 10x10 + 1 GR (todos). Só a equipa com GR faz a saída; a outra defende 2 minibalizas. Trocam a meio.', espaco:'1/2 campo.',
   material:'6 bolas, 1 baliza móvel, 2 minibalizas, coletes, cones a marcar a zona de saída (15 m da baliza).',
@@ -729,7 +731,7 @@ export const EXERCICIOS = [
     P('o', 20, 34.5), P('o', 28, 35), P('o', 42, 35), P('o', 50, 34.5), P('o', 34, 30), P('o', 14, 26), P('o', 54, 26), P('o', 26, 18), P('o', 42, 17),
     T(4, 47, 'zona de saída (15 m)', 'start', 1.35), T(66, 31, 'só entram depois do 1.º passe', 'end', 1.3), T(34, 4.6, 'defendem 2 minibalizas')] },
 
-{ id:'jr-11x11', cat:'jogos', titulo:'Jogo final livre 11x11 em meio campo', dif:'Médio', momento:'Fim', q:false, dur:18,
+{ id:'jr-11x11', cat:'jogos', titulo:'Jogo final livre 11x11 em meio campo', dif:'Médio', momento:'Fim', q:false, dur:18, carga:'media', org:'todos',
   objetivo:'Aplicar o sistema e as ideias da semana.',
   atletas:'Até 11x11 (com 30, os restantes rodam a cada 5 min). Com 1 GR: um jogador de campo vai à outra baliza e roda a cada 5 min.', espaco:'1/2 campo na largura (68×50 m), com as 2 balizas móveis.', material:'6 bolas, 2 balizas móveis, coletes.',
   descricao:'Jogo com o sistema (GR, 4 defesas, MDC, MC, MO, 2 alas, PL). O treinador só para o jogo para corrigir o tema da semana (1 paragem por cada 5 min). Duração 15 a 20 min.',
@@ -743,7 +745,7 @@ export const EXERCICIOS = [
     T(34, 50.5, 'meio campo na largura · suplentes rodam a cada 5 min', 'middle', 1.25)] },
 
 // ================= 10. GUARDA-REDES =================
-{ id:'gr-posicao-base', cat:'gr', titulo:'Posição base e encaixe', dif:'Fácil', momento:'Início', q:true, dur:10,
+{ id:'gr-posicao-base', cat:'gr', titulo:'Posição base e encaixe', dif:'Fácil', momento:'Início', q:true, dur:10, carga:'baixa', org:'todos',
   objetivo:'Posição base e agarrar bolas rasteiras, a meia altura e altas.',
   atletas:'1 GR + treinador + 1 jogador a apanhar bolas (roda).', espaco:'1 baliza móvel e 10 m à frente.', material:'3 a 4 bolas, 1 baliza móvel.',
   descricao:'Faz-se num canto do campo durante a parte técnica (10 a 15 min), com um dos treinadores. O treinador remata com a mão ou com o pé, de 8 m, 6 bolas por série: 2 rasteiras, 2 ao peito, 2 acima da cabeça. O GR volta à posição base depois de cada bola.',
@@ -755,7 +757,7 @@ export const EXERCICIOS = [
     pa(10, 17, 2.4, 14.6, { k:0.8, s:2.1, e:0.3 }), pa(10, 17, 2.6, 17, { s:2.1, e:2.2, faint:true }), pa(10, 17, 2.4, 19.4, { k:-0.8, s:2.1, e:0.3, faint:true }),
     T(10, 13.2, '8 m'), T(6.5, 27.8, 'apanha bolas', 'start', 1.3), T(9, 8.5, 'rasteira · peito · alta', 'middle', 1.3)] },
 
-{ id:'gr-saidas-cruzamento', cat:'gr', titulo:'Saídas a cruzamentos', prio:true, dif:'Médio', momento:'Meio', q:true, dur:12,
+{ id:'gr-saidas-cruzamento', cat:'gr', titulo:'Saídas a cruzamentos', prio:true, dif:'Médio', momento:'Meio', q:true, dur:12, carga:'baixa', org:'todos',
   objetivo:'Decidir sair, gritar e agarrar no ponto mais alto.',
   atletas:'1 GR + treinador (ou junta-se aos exercícios de defender o cruzamento).', espaco:'Área.', material:'6 bolas, 1 baliza móvel, cones.',
   descricao:'O treinador lança à mão (depois cruza com o pé) do lado da área. O GR sai, grita “minha”, salta a 1 pé com o joelho de dentro levantado e agarra. Depois, 1 atacante passivo.',
@@ -767,7 +769,7 @@ export const EXERCICIOS = [
     pa(9, 32, 6, 19, { k:-4, s:2.1, e:0.8 }), ru(1.8, 17, 5.2, 18.6, { s:2, e:0.8 }),
     T(10, 20.5, 'agarra alto', 'start', 1.3), T(1.2, 22.5, '“minha!”', 'start', 1.3), T(12.5, 29, 'lança do lado', 'start', 1.3), T(11, 13, 'depois: atacante passivo', 'start', 1.25)] },
 
-{ id:'gr-jogo-pes', cat:'gr', titulo:'Jogo de pés e reposição', prio:true, dif:'Médio', momento:'Meio', q:true, dur:10,
+{ id:'gr-jogo-pes', cat:'gr', titulo:'Jogo de pés e reposição', prio:true, dif:'Médio', momento:'Meio', q:true, dur:10, carga:'baixa', org:'todos',
   objetivo:'Receber com o pé, rodar e passar para o DC certo.',
   atletas:'1 GR + 2 colegas a fazer de DC.', espaco:'Área.', material:'4 bolas, cones de 2 cores.',
   descricao:'O treinador passa atrasado. O GR recebe orientado e passa ao DC do lado livre (o treinador aponta o lado pressionado). A cada 5 bolas, um pontapé longo para o ala.',
@@ -780,7 +782,7 @@ export const EXERCICIOS = [
     T(17, 13.5, 'passe atrasado'), T(13, 26, 'lado livre', 'middle', 1.3), T(9, 8.8, 'pressionado', 'middle', 1.3), T(23, 31.5, 'longo p/ ala', 'end', 1.25)] },
 
 // ================= 11. FÍSICO E COORDENAÇÃO =================
-{ id:'fi-impulsao', cat:'fisico', titulo:'Impulsão para o cabeceamento', prio:true, dif:'Fácil', momento:'Início', q:true, dur:8,
+{ id:'fi-impulsao', cat:'fisico', titulo:'Impulsão para o cabeceamento', prio:true, dif:'Fácil', momento:'Início', q:true, dur:8, carga:'media', org:'todos',
   objetivo:'Saltar a 1 pé com corrida e cair bem.',
   atletas:'6 filas de 5.', espaco:'6 corredores de 15 m.', material:'Cones (4 por fila), 6 bolas (só na progressão).',
   descricao:'3 passos de corrida e salto a 1 pé em cada cone, como para cabecear (braços acima, joelho levantado). Cair nos 2 pés e seguir. 4 séries, alternando o pé de chamada.',
@@ -796,7 +798,7 @@ export const EXERCICIOS = [
       return e; }),
     T(14, 6, 'salto a 1 pé em cada cone', 'middle', 1.3), T(23.5, 27.3, 'progressão', 'middle', 1.2)] },
 
-{ id:'fi-reacao', cat:'fisico', titulo:'Corridas de reação ao sinal', dif:'Fácil', momento:'Início', q:true, dur:8,
+{ id:'fi-reacao', cat:'fisico', titulo:'Corridas de reação ao sinal', dif:'Fácil', momento:'Início', q:true, dur:8, carga:'alta', org:'todos',
   objetivo:'Velocidade de reação e arranque.',
   atletas:'Pares lado a lado, 3 a 4 pares de cada vez.', espaco:'20×20 m.', material:'Cones de 2 cores.',
   descricao:'Os atletas começam sentados, deitados ou de costas. O treinador levanta um cone: cor vermelha corre para a esquerda, amarela para a direita (10 m). Quem chega primeiro ganha. Descanso de 30 s entre corridas.',
@@ -810,7 +812,7 @@ export const EXERCICIOS = [
     P('w', 12, 2.5, 'T', 1.5), ru(12, 13.7, 2.8, 12.4, { s:1.6, e:0.5 }), ru(12, 16.3, 2.8, 17.6, { s:1.6, e:0.5 }),
     T(2, 35, 'vermelho', 'middle', 1.3), T(22, 35, 'amarelo', 'middle', 1.3), T(17, 3, 'mostra a cor', 'start', 1.3)] },
 
-{ id:'fi-forca-equilibrio', cat:'fisico', titulo:'Circuito de força e equilíbrio (11+ fase 2)', dif:'Médio', momento:'Início ou fim', q:true, dur:10,
+{ id:'fi-forca-equilibrio', cat:'fisico', titulo:'Circuito de força e equilíbrio (11+ fase 2)', dif:'Médio', momento:'Início ou fim', q:true, dur:10, carga:'media', org:'todos',
   objetivo:'Prevenção de lesões (joelho, tornozelo, posteriores).',
   atletas:'6 estações de 4 a 5 atletas, 1 min por estação.', espaco:'15×15 m.', material:'Cones.',
   descricao:'6 estações: prancha frontal, prancha lateral, agachamento, equilíbrio num pé, saltos laterais, nórdicos em pares (um segura os tornozelos). Muda ao apito.',
