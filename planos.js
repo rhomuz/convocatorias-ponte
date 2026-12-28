@@ -24,6 +24,13 @@ const PARTES = {
   media: [['aquecer',10],['tecnica',20],['principal',20],['final',20]],
   alta:  [['aquecer',10],['tecnica',15],['principal',15],['intenso',15],['final',20]],
 };
+// Títulos das fases do treino (dá para mudar em cada bloco).
+export const FASES = ['Aquecimento','Técnica','Parte principal','Bolas paradas','Jogo','Retorno à calma'];
+const faseParte = (parte, e) => parte==='aquecer' ? 'Aquecimento' : e.cat==='bolas-paradas' ? 'Bolas paradas' : parte==='tecnica' ? 'Técnica' : parte==='final' ? 'Jogo' : 'Parte principal';
+export function faseDe(e, i){
+  if(e?.cat==='aquecimento' || (i===0 && /início/i.test(e?.momento||''))) return 'Aquecimento';
+  return e?.cat==='bolas-paradas' ? 'Bolas paradas' : e?.cat==='jogos' ? 'Jogo' : /^tec-|^rondos|^gr$/.test(e?.cat||'') ? 'Técnica' : 'Parte principal';
+}
 const NIVEL = { baixa:0, media:1, alta:2 };
 const norm = x => String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 
@@ -99,19 +106,21 @@ export function sugerirTreino(ctx){
     if(!ex) continue;
     if(parte==='aquecer'){ const g = ctx.todos.find(x=>x.id===temaDe(ctx.objetivo)?.gr); if(g && !ctx.usados.has(g.id)) ex.push(g.id); }
     ex.forEach(id=>ctx.usados.add(id));
-    blocos.push({ min, ex });
+    blocos.push({ fase:faseParte(parte, ctx.todos.find(e=>e.id===ex[0])), min, ex });
   }
   return blocos;
 }
 
-// Troca um exercício por outro que sirva na mesma parte do treino. Devolve o id, ou null se não houver mais.
-export function trocarEx(blocos, i, j, ctx){
-  const por = id => ctx.todos.find(e=>e.id===id), atual = por(blocos[i].ex[j]), outro = por(blocos[i].ex[1-j]);
-  const usados = new Set([...ctx.usados, ...blocos.flatMap(b=>b.ex)]);
-  if(atual?.cat==='gr') return ctx.todos.find(e=>e.cat==='gr' && !usados.has(e.id) && !ctx.evitar.has(e.id) && (ctx.espaco!=='q' || e.q))?.id || null;
-  const parte = i===0 ? 'aquecer' : i===blocos.length-1 ? 'final' : /^org-|transicoes|bolas/.test(atual?.cat||'') ? 'principal' : 'tecnica';
-  const comGrupo = outro && outro.cat!=='gr';
-  const f = e => !ctx.evitar.has(e.id) && (comGrupo ? combinam(e, outro) && orgEx(e)!=='todos' : orgEx(e)!=='metade');
-  const c = { ...ctx, usados };
-  return (melhores(parte, c, f)[0] || (parte!=='aquecer' && melhores('tecnica', c, f)[0]) || (comGrupo && melhores('principal', c, f)[0]) || null)?.id || null;
+// Exercícios semelhantes ao que está no bloco i, estação j, do mais parecido para o menos.
+// Ficam de fora os já usados na semana e os que não cabem (espaço, 1 só GR, 2.ª estação).
+export function semelhantes(blocos, i, j, ctx){
+  const por = id => ctx.todos.find(e=>e.id===id), a = por(blocos[i].ex[j]), outro = por(blocos[i].ex[1-j]), fase = blocos[i].fase;
+  const usados = new Set([...ctx.usados, ...blocos.flatMap(b=>b.ex)]), comGrupo = outro && outro.cat!=='gr';
+  const serve = e => !usados.has(e.id) && (ctx.espaco!=='q' || e.q) && (e.cat==='gr') === (a?.cat==='gr')
+    && !(ctx.carga==='baixa' && cargaEx(e)==='alta')
+    && (e.cat==='gr' || (comGrupo ? combinam(e, outro) && orgEx(e)!=='todos' : orgEx(e)!=='metade' || (a && orgEx(a)==='metade')));
+  const pts = e => { const nota = ctx.av?.[e.id]?.estrelas;
+    return (a && e.cat===a.cat ? 5 : 0) + (a?.sub && e.sub===a.sub ? 4 : 0) + (a && norm(e.momento)===norm(a.momento) ? 2 : 0) + (faseDe(e, i)===fase ? 3 : 0)
+      - (a ? 1.5 * Math.abs(NIVEL[cargaEx(e)] - NIVEL[cargaEx(a)]) : 0) + pesoTema(e, ctx.objetivo) * .6 + (nota ? (nota - 3) * 1.5 : 0) - (ctx.recentes.has(e.id) ? 2 : 0); };
+  return ctx.todos.filter(serve).map(e=>({ e, p:pts(e) })).sort((x,y)=>y.p-x.p).map(x=>x.e);
 }
