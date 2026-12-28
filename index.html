@@ -205,7 +205,7 @@ summary{font-weight:700;color:var(--navy);cursor:pointer}
 .estrelas button{border:0;background:none;font-size:38px;line-height:1;padding:2px 4px;color:#d5dbe8}
 .estrelas button.on{color:#f5b800}
 .ficha p{margin:0 0 10px}
-.ficha ul{margin:0 0 6px;padding-left:20px}.ficha li{margin:3px 0}
+.ficha ul,.ficha ol{margin:0 0 6px;padding-left:20px}.ficha li{margin:3px 0}
 .chips2{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}
 .chips2 span{background:#fff;border-radius:999px;padding:5px 11px;font:600 13px var(--in);color:var(--navy);box-shadow:0 1px 4px rgba(7,26,74,.08)}
 .chips2 span.am{background:var(--amarelo)}
@@ -691,7 +691,7 @@ const SINONIMOS = [['sair','saida','saidas','construcao','construir'],['jogar','
 const PEQUENAS = new Set(['a','o','as','os','de','da','do','das','dos','e','em','no','na','com','para','um','uma']);
 const termosPesq = q => normTxt(q).replace(/\bsair (a|com) (jogar|bola)\b/g,'sair').replace(/\bsaida de bola\b/g,'saida').split(/\s+/).filter(w=>w && !PEQUENAS.has(w))
   .map(w=>SINONIMOS.find(g=>g.some(x=>x===w || (w.length>3 && x.startsWith(w)))) || [w]);
-const procura = (L, e, termos) => { const t = normTxt([e.titulo, e.sub, nomeCat(L, e.cat), e.objetivo, e.descricao].join(' ')); return termos.every(g=>g.some(w=>t.includes(w))); };
+const procura = (L, e, termos) => { const t = normTxt([e.titulo, e.sub, nomeCat(L, e.cat), e.objetivo, e.descricao || e.joga.join(' ')].join(' ')); return termos.every(g=>g.some(w=>t.includes(w))); };
 let filtrosAbertos = false;
 async function vExercicios(){
   tab='treinos';
@@ -756,6 +756,26 @@ async function exportarAval(L, av, G = []){
   try{ await navigator.clipboard.writeText(txt); toast('Copiado. Cola na conversa com o Claude.'); }
   catch(e){ shell('Avaliações', `<div class="card"><div style="font-size:14px;color:var(--mut);margin-bottom:8px">Copia este texto e cola na conversa com o Claude.</div><textarea style="min-height:320px;font-size:13px" readonly>${esc(txt)}</textarea></div>`, vExercicios); app.querySelector('textarea').select(); }
 }
+// Texto da ficha. Exercícios revistos trazem "joga" (formato novo); os outros mantêm descrição, pontos e progressão.
+function corpoEx(e){
+  const h = t=>`<h2 style="margin:16px 0 6px">${t}</h2>`, li = a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
+  const topo = `<p><b>Objetivo:</b> ${esc(e.objetivo)}</p><p><b>Atletas:</b> ${esc(e.atletas)}</p>`;
+  if(!e.joga) return `${topo}
+      <p><b>Espaço:</b> ${esc(e.espaco)} ${e.q?'Dá para 1/4.':esc(e.qNota||'Não dá em 1/4.')}</p>
+      <p><b>Material:</b> ${esc(e.material)}</p>
+      ${h('Descrição')}<p>${esc(e.descricao)}</p>
+      ${e.rotacao?`${h('Rotação')}<p>${esc(e.rotacao)}</p>`:''}
+      ${h('Pontos de atenção')}<ul>${li(e.pontos)}</ul>
+      ${h('Progressão')}<p>${esc(e.progressao)}</p>`;
+  return `${topo}
+      ${h('Montagem')}<p>${esc(e.montagem)}${e.qNota?' '+esc(e.qNota):''}</p>
+      ${h('Como se joga')}<ol>${li(e.joga)}</ol><p><b>Pontos:</b> ${esc(e.pontuacao)}</p>
+      ${h('Rotação')}<p>${esc(e.rotacao)}</p>
+      ${h('O que dizer aos atletas')}<ul>${li(e.dizer)}</ul>
+      ${h('Erros comuns')}<ul>${e.erros.map(([x,y])=>`<li>${esc(x)} <b>Corrigir:</b> ${esc(y)}</li>`).join('')}</ul>
+      ${h('Ajustar')}<p><b>Mais fácil:</b> ${esc(e.facil)}</p><p><b>Mais difícil:</b> ${esc(e.dificil)}</p>
+      ${e.fontes?.length?`<p style="color:var(--mut);font-size:13px">Fontes: ${e.fontes.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`:''}`;
+}
 function vExercicio(e, L, av){
   const a = av[e.id] || {};
   const voltar = ()=>vExercicios();
@@ -765,14 +785,7 @@ function vExercicio(e, L, av){
     <div class="leg"><span><i style="background:#ff7a1a"></i>ataca</span><span><i style="background:#1f6fe5"></i>defende / sai</span><span><i style="background:#ffd400"></i>apoio</span><span><i style="background:#151515"></i>GR</span><span><i style="background:#fff"></i>treinador</span></div>
     <div class="chips2">${e.prio?'<span class="am">Prioridade</span>':''}<span>${esc(nomeCat(L, e.cat))}${e.sub?' · '+esc(e.sub):''}</span><span>${esc(e.dif)}</span><span>Carga ${CARGA_TXT[L.cargaEx(e)].toLowerCase()}</span><span>${e.dur} min</span><span>${e.q?'Dá para 1/4':'Só 1/2 campo'}</span><span>${esc(e.momento)}</span></div>
     <div class="card ficha" style="margin-top:14px">
-      <p><b>Objetivo:</b> ${esc(e.objetivo)}</p>
-      <p><b>Atletas:</b> ${esc(e.atletas)}</p>
-      <p><b>Espaço:</b> ${esc(e.espaco)} ${e.q?'Dá para 1/4.':esc(e.qNota||'Não dá em 1/4.')}</p>
-      <p><b>Material:</b> ${esc(e.material)}</p>
-      <h2 style="margin:16px 0 6px">Descrição</h2><p>${esc(e.descricao)}</p>
-      ${e.rotacao?`<h2 style="margin:16px 0 6px">Rotação</h2><p>${esc(e.rotacao)}</p>`:''}
-      <h2 style="margin:16px 0 6px">Pontos de atenção</h2><ul>${e.pontos.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
-      <h2 style="margin:16px 0 6px">Progressão</h2><p>${esc(e.progressao)}</p>
+      ${corpoEx(e)}
       ${e.fonte?`<p style="color:var(--mut);font-size:13px;margin-top:14px">Biblioteca geral · adaptado da biblioteca do clube</p>`:''}
     </div>
     <div class="card">
@@ -1068,11 +1081,7 @@ function fichaEx(L, e, voltar, adicionar, txtBt = '+ Adicionar ao treino'){
     <div class="leg">${L.LEGENDA}</div>
     <div class="chips2"><span>${esc(nomeCat(L, e.cat))}${e.sub?' · '+esc(e.sub):''}</span><span>${esc(e.dif)}</span><span>Carga ${CARGA_TXT[L.cargaEx(e)].toLowerCase()}</span><span>${e.dur} min</span><span>${e.q?'Dá para 1/4':'Só 1/2 campo'}</span>${e.fonte?'<span>Geral</span>':''}</div>
     <div class="card ficha" style="margin-top:14px">
-      <p><b>Objetivo:</b> ${esc(e.objetivo)}</p><p><b>Atletas:</b> ${esc(e.atletas)}</p><p><b>Espaço:</b> ${esc(e.espaco)}</p><p><b>Material:</b> ${esc(e.material)}</p>
-      <h2 style="margin:16px 0 6px">Descrição</h2><p>${esc(e.descricao)}</p>
-      ${e.rotacao?`<h2 style="margin:16px 0 6px">Rotação</h2><p>${esc(e.rotacao)}</p>`:''}
-      <h2 style="margin:16px 0 6px">Pontos de atenção</h2><ul>${e.pontos.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
-      <h2 style="margin:16px 0 6px">Progressão</h2><p>${esc(e.progressao)}</p>
+      ${corpoEx(e)}
     </div>
     ${bt(2)}`, voltar);
   if(adicionar) $('#add1').onclick = $('#add2').onclick = adicionar;

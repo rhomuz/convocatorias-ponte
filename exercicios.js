@@ -19,11 +19,15 @@ export const CATEGORIAS = [
   { id:'fisico', nome:'Físico e coordenação' },
 ];
 
+// Formato novo (exercícios já revistos): em vez de espaco/material/descricao/pontos/progressao levam
+// montagem, joga[], pontuacao, rotacao, dizer[], erros[[erro, correção]], facil, dificil e fontes[[título, link]].
+
 // ---- atalhos para os desenhos ----
 const P = (c, x, y, l, r) => ({ t:'p', c, x, y, l, r });
 const pa = (x1, y1, x2, y2, o) => ({ t:'pass', d:[x1, y1, x2, y2], ...o });
 const ru = (x1, y1, x2, y2, o) => ({ t:'run', d:[x1, y1, x2, y2], ...o });
 const dr = (x1, y1, x2, y2, o) => ({ t:'drib', d:[x1, y1, x2, y2], ...o });
+const ro = (x1, y1, x2, y2, o) => ({ t:'rot', d:[x1, y1, x2, y2], ...o });
 const K = (x, y, c) => ({ t:'cone', x, y, c });
 const T = (x, y, s, a, fs) => ({ t:'txt', x, y, s, a, fs });
 const A = (x, y, w, h, nc) => ({ t:'area', x, y, w, h, nc });
@@ -34,6 +38,7 @@ const MB = (x, y, o) => ({ t:'mini', x, y, o });
 const Z = (x, y, w, h) => ({ t:'zone', x, y, w, h });
 const C = (x, y, r) => ({ t:'circ', x, y, r });
 const GT = (x, y, w, v, c) => ({ t:'gate', x, y, w, v, c });
+const FA = ['The FA: limites de cabeceamento por idade', 'https://www.thefa.com/-/media/cfa/norfolkfa/files/news/fa-docs/heading-guidance/youth-heading-guidance-updated-july-2021.ashx']; // usado em fontes
 const sm = 1.35; // raio de jogador pequeno (estações com muita gente)
 
 // Quadrado de passe (1.1): 2 atletas por cone, passa e segue
@@ -49,14 +54,6 @@ function rondo(x, y, s, det){
   [[x + m, y - 0.2], [x + s + 0.2, y + s*0.3], [x + s + 0.2, y + s*0.8], [x - 0.2, y + s*0.8], [x - 0.2, y + s*0.3]].forEach(([a, b]) => e.push(P('o', a, b, '', 1.5)));
   e.push(P('b', x + m - 1.8, y + m + 0.5, '', 1.5), P('b', x + m + 2, y + m - 1, '', 1.5));
   if(det) e.push(B(x + m, y - 2.3), pa(x + m, y - 0.2, x + s + 0.2, y + s*0.3, { s:1.9, e:1.9 }), pa(x + s + 0.2, y + s*0.3, x - 0.2, y + s*0.8, { s:1.9, e:1.9, faint:true }), ru(x + m + 2, y + m - 1, x + s - 2, y + s*0.35, { s:1.8, e:0.6 }));
-  return e;
-}
-// Roda de cabeceamento (2.7)
-function roda(x, y, det){
-  const e = [C(x, y, 6)];
-  for(let k = 0; k < 5; k++){ const t = -Math.PI/2 + k*2*Math.PI/5; e.push(P('o', x + 6*Math.cos(t), y + 6*Math.sin(t), '', 1.5)); }
-  e.push(P('y', x, y, 'L', 1.5), K(x - 7.2, y - 6.2), K(x + 7.2, y + 6.2));
-  if(det){ const t = -Math.PI/2 + 2*Math.PI/5, px = x + 6*Math.cos(t), py = y + 6*Math.sin(t); e.push(pa(x, y, px, py, { k:-1, s:1.8, e:1.9 }), pa(px, py, x, y, { k:-1, s:1.9, e:1.8 })); }
   return e;
 }
 
@@ -162,65 +159,84 @@ export const EXERCICIOS = [
       return e; }),
     T(18, 35.8, '5 cones em ziguezague · passa à fila em frente')] },
 
-{ id:'to-1x1-portas', cat:'tec-of', sub:'Drible e 1x1', titulo:'1x1 para duas portas', dif:'Médio', momento:'Meio', q:true, dur:15, carga:'alta', org:'dividir',
-  objetivo:'Encarar o defensor, fintar e acelerar.',
-  atletas:'2 campos (1 por treinador), 12 a 15 por campo, em 2 filas.', espaco:'2 campos de 15×20 m.', material:'6 bolas, 2 minibalizas, cones.',
-  descricao:'O defensor passa ao atacante e sai a defender. O atacante marca ao conduzir pela porta de cones da esquerda ou da direita (campo A) ou na minibaliza (campo B). Se o defensor roubar, contra-ataca para a linha de partida.',
-  pontos:['Conduzir direito ao defensor para o obrigar a parar.','Finta simples e mudança de velocidade.','Proteger a bola com o corpo.'],
-  rotacao:'Acabado o duelo, os dois trocam de papel: o atacante leva a bola e vai para o fim da fila dos defensores; o defensor vai para o fim da fila dos atacantes. Entra logo o par seguinte. A meio do bloco, as duas metades trocam de campo (A ↔ B).',
-  progressao:'2x1; depois 2x2.',
+{ id:'to-1x1-portas', cat:'tec-of', sub:'Drible e 1x1', dif:'Médio', momento:'Meio', q:true, org:'dividir', titulo:'1x1 com portas dos dois lados', carga:'alta', dur:14,
+  objetivo:'Encarar o adversário, fintar e acelerar. Se perder a bola, reagir logo.',
+  atletas:'Todos (24 a 30). 4 campos de 6 atletas, 3 laranja e 3 azuis. Com mais de 24, há equipas de 4 e joga-se 1x1 na mesma.',
+  montagem:'1/4 de campo. 4 campos de 10×18 m, com 2 portas de 2 m em cada topo (cantos). 2 bolas por campo. Cada treinador fica com 2 campos.',
+  joga:['Um laranja à espera, no topo, passa em diagonal ao colega que entra no campo a correr.','O azul sai do topo contrário quando a bola parte. 1x1.','Laranja marca a conduzir por uma das 2 portas azuis. Se o azul roubar, ataca as portas laranja.','Máximo de 10 segundos. Acabou, saem os dois e entra logo o par seguinte, com bola do lado azul.'],
+  pontuacao:'1 ponto por passar uma porta com a bola controlada. Ganha a equipa com mais pontos na série.',
+  rotacao:'Quem acaba sai pelo lado e vai para trás dos colegas da sua equipa. 4 séries de 2 min e meio, com 1 min de pausa. Na pausa, as equipas laranja avançam um campo e as azuis ficam, para mudar de adversário.',
+  dizer:['“Vai direito a ele, obriga-o a parar.”','“Finta e muda de velocidade.”','“Perdeste? Vai logo atrás.”'],
+  erros:[['Fintam longe do defesa, que tem tempo de recuperar.','Fintar só a 1 ou 2 m dele.'],['Escolhem a porta antes de receber.','Atacar o meio e decidir pelo lado que o defesa abre.'],['O defesa atira-se logo à bola.','Travar a corrida a 2 m, de lado, e esperar pelo toque longo.']],
+  facil:'O azul sai 1 segundo depois do passe.', dificil:'2x2 em todos os campos, ou só 6 segundos para marcar.',
+  fontes:[['The FA: o que é um bom exercício de 1x1','https://www.thefa.com/learning/coaching/what-does-an-effective-1v1-practice-look-like'], ['The FA: mais tempo com a bola a rolar','https://www.thefa.com/learning/coaching/increasing-ball-rolling-time']],
   view:{ v:'Qf', nogoal:true },
-  els:[...[[4, 'A'], [30, 'B']].flatMap(([x0, n]) => {
-      const e = [A(x0, 6, 18, 22), P('b', x0 + 1.5, 2.8, '', 1.5), P('b', x0 + 4.3, 2.8, '', 1.5), P('o', x0 + 9, 30.5, '', 1.5), P('o', x0 + 6.2, 30.5, '', 1.5), P('o', x0 + 3.4, 30.5, '', 1.5), T(x0 + 9, 34.6, n === 'A' ? 'A · 2 portas' : 'B · minibaliza')];
-      e.push(...(n === 'A' ? [GT(x0 + 3, 6, 3.2), GT(x0 + 15, 6, 3.2)] : [MB(x0 + 9, 6, 's')]));
-      e.push(P('b', x0 + 9, 9, 'D', 1.6), P('o', x0 + 9, 25, 'A', 1.6), B(x0 + 12.5, 25.5));
-      e.push(pa(x0 + 9, 9, x0 + 9, 25, { s:1.9, e:1.9, k:-2 }), ru(x0 + 9, 9, x0 + 9, 16.5, { s:1.9, e:0.4 }));
-      if(n === 'A') e.push({ t:'rot', d:[x0 + 15.5, 5.2, x0 + 6.8, 2.8], k:1.5, s:1, e:1.7 }, { t:'rot', d:[x0 + 9.8, 16.5, x0 - 0.5, 30.5], k:-4, s:0.5, e:1.7 });
-      e.push(n === 'A' ? dr(x0 + 9, 25, x0 + 14.6, 7.2, { k:3, s:1.9, e:0.4 }) : dr(x0 + 9, 25, x0 + 3.5, 15, { s:1.9, e:0.2 }), dr(x0 + 3.5, 15, x0 + 8, 7.8, { s:0.2, e:0.4 }));
-      return e; })] },
+  els:[...[1, 14, 27, 40].flatMap((x, i) => { const e = [A(x, 7, 11, 20), GT(x + 1.2, 7, 2.4), GT(x + 9.8, 7, 2.4), GT(x + 1.2, 27, 2.4), GT(x + 9.8, 27, 2.4),
+      P('b', x + 4, 4, '', 1.35), P('b', x + 7.5, 4, '', 1.35), P('o', x + 3.4, 30, '', 1.35), P('o', x + 7.4, 30, '', 1.35), P('b', x + 5.5, 12.5, '', 1.35), P('o', x + 8, 21.5, '', 1.35)];
+      if(i === 0) e.push(B(x + 5.2, 29), pa(x + 3.4, 30, x + 8, 21.5, { s:1.7, e:1.7 }), ru(x + 5.5, 12.5, x + 6.6, 17.5, { s:1.6, e:0.2 }), dr(x + 8, 21.5, x + 9.8, 6.6, { s:1.7, e:0.2 }));
+      else e.push(B(x + 9.7, 20.8));
+      return e; }), T(26.5, 1.6, 'azul espera'), T(26.5, 34.4, 'laranja espera e avança um campo na pausa')],
+  rot:[ro(8.4, 31.4, 17.4, 31.4, { k:1.4, s:0.6, e:0.6 }), ro(21.4, 31.4, 30.4, 31.4, { k:1.4, s:0.6, e:0.6 }), ro(34.4, 31.4, 43.4, 31.4, { k:1.4, s:0.6, e:0.6 })] },
 
-{ id:'to-tabela-remate', cat:'tec-of', sub:'Finalização', titulo:'Tabela e remate', dif:'Médio', momento:'Meio', q:true, dur:15, carga:'media', org:'metade', gr:true,
-  objetivo:'Rematar com qualidade após combinação, à primeira ou com 1 toque de preparação.',
-  atletas:'12 a 15 em 2 filas + 1 GR + 2 apoios. A outra metade noutra estação.', espaco:'30×30 m em frente a baliza móvel.', material:'8 a 10 bolas, 1 baliza móvel, cones.',
-  descricao:'O atleta conduz, faz tabela com o apoio à entrada da área e remata. Alterna lado direito e esquerdo. Quem remata vai buscar a bola e troca com o apoio.',
-  pontos:['Olhar para o GR antes de rematar.','Remate colocado vale mais do que forte.','Pé de apoio ao lado da bola, corpo por cima.'],
-  rotacao:'Quem remata vai buscar a bola e fica de apoio desse lado. O apoio que estava lá vai para o fim da fila do lado contrário. Assim cada atleta remata dos dois lados e passa uma vez por apoio.',
-  progressao:'Um defensor sai atrás do atacante depois da tabela.',
-  view:{ v:'Q', c:true },
-  els:[P('g', 1.2, 17, 'GR'),
-    P('o', 38, 7), P('o', 40.8, 7), P('o', 43.6, 7), B(38, 4.4, 3),
-    P('o', 38, 27), P('o', 40.8, 27), P('o', 43.6, 27), B(38, 29.6, 3),
-    P('y', 22, 10, 'AP'), P('y', 22, 24, 'AP'),
-    dr(38, 27, 30, 29.5, { s:2.2, e:0.3 }), pa(30, 29.5, 22, 24, { s:0.4, e:2.3, n:1 }), pa(22, 24, 13, 19.5, { s:2.3, e:0.4, n:2 }),
-    ru(30, 29.5, 13.5, 20.5, { k:-5, s:0.8, e:0.6 }), pa(13, 19.5, 0.8, 15, { s:0.3, e:0.2, n:3 }),
-    { t:'rot', d:[12.5, 21, 20.5, 25.6], k:-1.5, s:0.6, e:1.8 }, { t:'rot', d:[23.5, 25.5, 44.8, 9.2], k:-5, s:2, e:1.8 },
-    T(33, 32.5, 'conduz e faz tabela'), T(7, 25, 'remata'), T(36, 19, 'apoio vai para a outra fila', 'middle', 1.25)] },
+{ id:'to-tabela-remate', cat:'tec-of', sub:'Finalização', dif:'Médio', momento:'Meio', q:true, org:'metade', gr:true, titulo:'Tabela ou rodar, e remate', carga:'media', dur:14,
+  objetivo:'Combinar à entrada da área e rematar depressa, com um defesa por perto.',
+  atletas:'12 a 14 + GR, 6 ou 7 por corredor. A outra metade noutra estação.',
+  montagem:'1/4 de campo. 2 corredores de 15×25 m, cada um com 1 baliza móvel. O GR fica no corredor A. No B, sem GR, só vale golo rasteiro e rematado antes da linha dos 9 m. 3 bolas por corredor.',
+  joga:['O portador arranca a 25 m da baliza. O apoio espera a 14 m, com o defesa nas costas.','O portador passa ao apoio e continua a correr.','Se o defesa ficou colado, o apoio devolve (tabela). Se o defesa saltou para cortar a tabela, o apoio roda e remata.','Máximo de 8 segundos até ao remate. Se o defesa roubar, tenta sair a conduzir pela linha de partida.','O seguinte arranca quando a jogada acaba e a área está livre.'],
+  pontuacao:'Golo de primeira vale 2, os outros valem 1. O defesa ganha 1 por cada roubo com saída.',
+  rotacao:'O portador fica no apoio, o apoio passa a defesa, o defesa apanha a bola e vai para a fila. Assim cada um faz 3 jogadas seguidas e depois descansa outras tantas. Ao fim de 6 min, os corredores trocam (A ↔ B).',
+  dizer:['“Passa e vai.”','“Apoio: sente onde está o defesa.”','“Remate colocado, não à força.”'],
+  erros:[['O portador passa e fica a ver.','Arrancar no momento do passe, para o espaço ao lado do defesa.'],['O apoio está parado e o defesa antecipa-se.','Afastar-se um passo e vir buscar a bola.'],['Rematam inclinados para trás e a bola sobe.','Pé de apoio ao lado da bola, corpo por cima.']],
+  facil:'O defesa não pode roubar, só acompanhar.', dificil:'Um segundo defesa parte 3 m atrás do portador.',
+  fontes:[['The FA: o que é um bom exercício de 1x1 (oposição, decisão)','https://www.thefa.com/learning/coaching/what-does-an-effective-1v1-practice-look-like']],
+  view:{ v:'Q', c:true, nogoal:true },
+  els:[G(0, 8.5, 'e', 5, 1.5), G(0, 25.5, 'e', 5, 1.5), A(0, 1, 26, 15), A(0, 18, 26, 15), L(9, 18, 9, 33),
+    P('g', 1.6, 8.5, 'GR'),
+    ...[8.5, 25.5].flatMap((y, i) => [P('b', 11.6, y, 'D'), P('y', 15.4, y, 'AP'), P('o', 27, y, 'P'), P('o', 32, y), P('o', 35.8, y), P('o', 39.6, y), B(32, y - 3.2, 2),
+      pa(27, y, 15.4, y, { n:1 }), ...(i ? [ru(15.4, y, 13.2, y + 4.2, { s:2, e:0.2, k:-1 }), pa(12.8, y + 4.4, 0.4, y + 1.4, { s:0.3, e:0.2, n:2 })] : [ru(27, y, 13, y - 4.8, { k:3, e:0.5 }), pa(15.4, y, 12.4, y - 4.8, { n:2, e:0.5 }), pa(12.2, y - 5, 0.4, y - 1.8, { s:0.3, e:0.2, n:3 })])]),
+    T(46.5, 8.9, 'A · com GR'), T(46.5, 25.9, 'B · sem GR'), T(20, 14.6, 'opção 1: tabela'), T(20, 31.6, 'opção 2: rodar'), T(6.4, 20.2, 'linha 9 m', 'middle', 1.1)],
+  rot:[ro(11.6, 8.5, 39.6, 8.5, { k:-7 })] },
 
-{ id:'to-cruzamento', cat:'tec-of', sub:'Cruzamento', titulo:'Cruzamento com dois a atacar', dif:'Médio', momento:'Meio', q:false, qNota:'Em 1/4 dá com a baliza móvel a meio da linha de 50 m.', dur:15, carga:'media', org:'metade', gr:true,
-  objetivo:'Cruzar com o pé certo e para as zonas certas (1.º poste, 2.º poste, recuado).',
-  atletas:'12 a 15: alas a cruzar, PL e MO a atacar, 1 GR.', espaco:'1/2 campo (área + corredor lateral).', material:'8 a 10 bolas, 1 baliza móvel, cones para marcar as 3 zonas.',
-  descricao:'O MC passa ao ala, que conduz até à linha e cruza. Um atacante ataca o 1.º poste, outro o 2.º. Alterna os dois lados.',
-  pontos:['Olhar para a área antes de cruzar.','Cruzamento tenso, entre GR e defesas.','Atacantes entram tarde e em velocidade, não esperam parados.'],
-  rotacao:'O ala que cruzou vai buscar a bola e passa para a fila do outro lado. O MC troca com o ala que estava à espera. PL e MO trocam com os 2 seguintes da fila deles a cada 2 cruzamentos.',
-  progressao:'2 defensores passivos, depois ativos (ver “Defender o cruzamento 2x2 + GR”).',
-  rot:[{ t:'rot', d:[64, 12, 8.5, 34.5], k:-10, s:2.2, e:2.2 }],
+{ id:'to-cruzamento', cat:'tec-of', sub:'Cruzamento', dif:'Médio', momento:'Meio', q:false, qNota:'Em 1/4 dá com a baliza móvel a meio da linha de 50 m.', org:'metade', gr:true, titulo:'Cruzar para a zona certa', carga:'media', dur:15,
+  objetivo:'Cruzar com qualidade sob pressão e atacar as 3 zonas: 1.º poste, 2.º poste e bola atrasada.',
+  atletas:'12 + GR: 2 MC, 2 alas, 2 laterais a defender, 2 DC e 2 pares de avançados que alternam. Com 14, há 2 pares de DC.',
+  montagem:'1/2 campo, baliza do campo com GR. Marca as 3 zonas com cones. 3 bolas junto a cada MC.',
+  joga:['O MC passa ao ala do seu lado, para a frente. O lateral parte 2 m atrás do ala e persegue.','O ala levanta a cabeça, escolhe a zona e cruza antes da linha de fundo.','Atacam a área os 2 avançados e o ala do lado contrário, contra 2 DC. Cada um ataca uma zona diferente.','Se a bola for cortada, o MC do lado contrário pode recuperá-la e rematar.','A seguir sai do outro lado, com o outro par de avançados.'],
+  pontuacao:'1 ponto se o cruzamento cair numa das 3 zonas, mais 2 se der golo.',
+  rotacao:'4 séries de 3 min, com 1 min de pausa. Os alas trocam com os laterais. Os MC passam a avançados, um par de avançados passa a DC e os DC passam a MC.',
+  dizer:['“Olha para a área antes de cruzar.”','“Tenso, entre o GR e os defesas.”','“Entra tarde e depressa.”'],
+  erros:[['Os avançados chegam cedo e ficam parados.','Arrancar quando o ala levanta a cabeça.'],['Vão todos ao 1.º poste.','Combinar antes: um no 1.º, um atrasado, o ala no 2.º.'],['O ala cruza sem olhar, contra o primeiro defesa.','Tocar a bola para a frente, olhar e só depois cruzar.']],
+  facil:'O lateral só persegue depois do segundo toque do ala.', dificil:'O lateral começa de frente para o ala, em 1x1.',
+  fontes:[['The FA: exercícios com oposição e decisão','https://www.thefa.com/learning/coaching/what-does-an-effective-1v1-practice-look-like']],
   view:{ v:'M' },
-  els:[Z(37, 1, 6, 6), Z(25, 1, 6, 6), Z(29, 11.5, 10, 5),
-    P('g', 34, 1.9, 'GR'),
-    P('o', 44, 40, 'MC'), P('o', 61, 33, 'ALA'), P('o', 37, 24, 'PL'), P('o', 28, 25, 'MO'), P('o', 6, 33, 'ALA'), B(4, 38, 3), B(46.5, 42.5, 3),
-    pa(44, 40, 61, 33, { n:1 }), dr(61, 33, 63, 11), pa(63, 9, 40, 4, { k:-4, s:2.4, e:0.5, n:2 }),
-    ru(37, 24, 39.5, 7), ru(28, 25, 28, 7.5),
-    T(40, 9.6, '1.º poste'), T(28, 9.6, '2.º poste'), T(34, 19.2, 'recuado'), T(6, 28, 'outro lado'), T(60.5, 22, 'conduz', 'end')] },
+  els:[Z(37.5, 1, 6.5, 6), Z(24, 1, 6.5, 6), Z(29, 11.5, 10, 5), B(47, 41, 3), B(17.5, 41, 3),
+    pa(45, 38, 62.5, 24, { n:1, e:0.8 }), dr(62.5, 23.4, 63, 10.5, { s:0.3, e:0.3 }), pa(63, 9.8, 42, 4, { k:-3, s:0.4, e:0.5, n:2 }), ru(64, 34, 65.5, 15, { e:0.4 }), 
+    ru(39, 24, 41.5, 7.5, { e:0.4 }), ru(28, 25, 33, 16.8, { e:0.4 }), ru(6, 22, 23.6, 6, { e:0.4 }),
+    P('g', 34, 1.9, 'GR'), P('b', 37.5, 9.8, 'DC'), P('b', 29.5, 9.5, 'DC'), P('b', 64, 34, 'LE'), P('b', 11, 27, 'LD'),
+    P('o', 45, 38, 'MC'), P('o', 23, 38, 'MC'), P('o', 60, 29.5, 'ALA'), P('o', 6, 22, 'ALA'), P('o', 39, 24, 'PL'), P('o', 28, 25, 'MO'), P('o', 31, 32, 'PL'), P('o', 37.5, 32, 'MO'),
+    T(45, 9.2, '1.º poste', 'start'), T(22.6, 9.8, '2.º poste', 'end'), T(34, 19.8, 'atrasada'), T(34, 36, 'par seguinte')],
+  rot:[ro(60, 29.5, 64, 34, { k:3, s:1.8, e:1.8 })] },
 
-{ id:'to-roda-cabeceamento', cat:'tec-of', sub:'Cabeceamento', titulo:'Roda de cabeceamento', prio:true, dif:'Fácil', momento:'Início ou meio', q:true, dur:12, carga:'baixa', org:'dividir',
-  objetivo:'Aprender a técnica de base do cabeceamento.',
-  atletas:'6 grupos de 5, cada um com 1 lançador no centro.', espaco:'6 círculos de 8 m.', material:'6 bolas (se possível bem cheias mas não duras), 12 cones.',
-  descricao:'O lançador atira a bola à mão para cada atleta, que cabeceia de volta para as mãos dele. Fases de 2 min: ajoelhado, de pé parado, passo à frente, salto. Troca o lançador a cada fase.',
-  pontos:['Testa (zona entre as sobrancelhas e o cabelo), nunca o topo da cabeça.','Olhos abertos e boca fechada.','O tronco vai atrás e depois à frente: é o corpo que bate, não o pescoço.'],
-  rotacao:'No fim de cada fase (2 min) o lançador troca com o atleta à sua esquerda, até todos terem lançado. A meio, as rodas de um treinador trocam com as do outro.',
-  progressao:'Cabecear para um colega à esquerda ou direita (direção); depois cabecear para baixo.',
+{ id:'to-roda-cabeceamento', cat:'tec-of', sub:'Cabeceamento', prio:true, dif:'Fácil', momento:'Início ou meio', q:true, org:'dividir', titulo:'Cabecear com adversário', carga:'baixa', dur:10,
+  objetivo:'Ler a bola, saltar no momento certo e cabecear com um adversário ao lado.',
+  atletas:'Todos, em grupos de 4 (24 a 30 atletas = 6 ou 7 grupos). Se sobrar gente, grupos de 5 com mais um alvo.',
+  montagem:'1/4 de campo. 1 corredor de 12×6 m por grupo, com o lançador a 6 m de quem cabeceia. 1 bola por grupo, leve ou um pouco vazia.',
+  joga:['O lançador atira a bola à mão, em arco. Quem cabeceia parte 2 passos atrás e ataca a bola.','Fase 1 (3 bolas cada): sem adversário, há 2 alvos. O lançador diz “esquerda” ou “direita” e a bola vai para esse alvo.','Fase 2 (3 bolas cada): um dos alvos passa a adversário. Salta ao lado, sem tocar na bola.','Fase 3 (2 bolas cada): os dois disputam a bola. Ponto para quem a põe no alvo.'],
+  pontuacao:'Contas por atleta: 3 + 3 + 4 na disputa (2 a atacar, 2 como adversário) = no máximo 10 cabeceamentos.',
+  rotacao:'Acabadas as bolas de cada um, roda-se: quem cabeceou vai para adversário (na fase 1, segundo alvo), esse vai para alvo, o alvo para lançador e o lançador vai cabecear. Só se muda de fase depois de os 4 terem cabeceado.',
+  dizer:['“Testa na bola, olhos abertos.”','“Vai tu à bola, não esperes por ela.”','“Braços para equilibrar, não para empurrar.”'],
+  erros:[['Fecham os olhos e a bola bate no topo da cabeça.','Voltar à fase 1, com a bola mais perto e mais baixa.'],['Saltam cedo de mais.','Dar os 2 passos só quando a bola começa a descer.'],['Empurram com os braços.','Cotovelos dobrados e abertos, sem tocar no colega.']],
+  facil:'Ficar pela fase 1, com bola mais leve.', dificil:'Na fase 3, o lançador atira sem dizer para que lado, e a bola tem de ir para o chão.',
+  fontes:[FA, ['UEFA: guia de cabeceamento por idade','https://www.uefa.com/news-media/news/02a9-219e9938ce03-97a84993f054-1000--mind-your-head-uefa-s-age-by-age-guide-to-safer-heading/']],
   view:{ v:'Qf', nogoal:true },
-  els:[...roda(9, 8.5, true), ...roda(26, 8.5), ...roda(43, 8.5), ...roda(9, 25.5), ...roda(26, 25.5), ...roda(43, 25.5), T(17.5, 17.6, 'lança à mão e o atleta cabeceia de volta')] },
+  els:[...[[2, 3, 1], [27.5, 3, 2], [2, 13.5, 0], [27.5, 13.5, 0], [2, 24, 0], [27.5, 24, 0]].flatMap(([x, y, d]) => {
+      const e = [A(x, y, 22, 8), P('w', x + 2, y + 4, '', 1.35)]; e[1].c = 'y'; e[1].l = 'L';
+      const cx = x + 13, f1 = d === 1;
+      e.push(P('o', cx, y + (f1 ? 4 : 2.8), 'C', 1.35), P(f1 ? 'y' : 'b', f1 ? x + 5.5 : cx, y + (f1 ? 1.4 : 5.9), f1 ? 'V' : 'A', 1.35), P('y', x + 5.5, y + 6.6, 'V', 1.35), B(x + 4, y + 3.4));
+      if(d) e.push(pa(x + 2, y + 4, cx, y + (f1 ? 4 : 2.8), { s:2.6, e:1.7, k:1.6 }), pa(cx, y + (f1 ? 4 : 2.8), x + 5.5, y + 6.6, { s:1.6, e:1.6 }));
+      if(d) e.push(T(x + 18.4, y + 4.5, d === 1 ? 'fase 1' : 'fases 2 e 3', 'middle', 1.25));
+      return e; }), T(26.2, 34.6, 'L lança · C cabeceia · A adversário · V alvo')],
+  rot:[ro(40.5, 5.8, 40.5, 8.9, { k:-2.4, s:0.9, e:0.9 }), ro(40.5, 8.9, 33, 9.6, { k:-1, s:1.5, e:1.5 }), ro(33, 9.6, 29.5, 7, { s:1.5, e:1.5 })] },
 
 { id:'to-cabeceamento-baliza', cat:'tec-of', sub:'Cabeceamento', titulo:'Cabeceamento à baliza', prio:true, dif:'Médio', momento:'Meio', q:true, dur:12, carga:'baixa', org:'metade', gr:true,
   objetivo:'Atacar a bola em corrida e cabecear para baixo, à baliza.',
@@ -284,35 +300,46 @@ export const EXERCICIOS = [
       return e; }),
     T(8, 17.1, 'zona A'), T(18, 17.1, 'meio'), T(28, 17.1, 'zona B'), T(44, 9, 'interceta e', 'middle'), T(44, 11, 'troca com quem passou', 'middle', 1.25)] },
 
-{ id:'td-afastar-cabeca', cat:'tec-def', sub:'Cabeceamento defensivo', titulo:'Afastar alto e longe', prio:true, dif:'Fácil', momento:'Início ou meio', q:true, dur:12, carga:'baixa', org:'dividir',
-  objetivo:'Cabecear de baixo da bola, para cima e para longe.',
-  atletas:'6 grupos de 5: 1 lançador, 3 a cabecear, 1 apanha.', espaco:'6 corredores de 10×25 m.', material:'6 bolas, cones.',
-  descricao:'O lançador atira alto à mão. O defensor cabeceia por cima de uma linha de cones a 10 m, para o colega no fundo. Fases de 3 min: parado, passo atrás e salto, salto com meia volta para o lado.',
-  pontos:['Bater na parte de baixo da bola com a testa.','Saltar a 1 pé, no ponto mais alto.','Para longe e para fora, nunca para o meio.'],
-  rotacao:'Cada um cabeceia e volta ao fim da fila dos 3. O apanha devolve a bola ao lançador com um passe rasteiro. A cada fase (3 min): o lançador vai cabecear, um dos que cabecearam vai apanhar e o apanha passa a lançador.',
-  progressao:'Um atacante passivo a encostar o ombro; depois bola batida com o pé.',
-  rot:[{ t:'rot', d:[24, 7, 3, 7], k:-1.6, s:1.6, e:1.6 }],
+{ id:'td-afastar-cabeca', cat:'tec-def', sub:'Cabeceamento defensivo', prio:true, dif:'Fácil', momento:'Início ou meio', q:true, org:'dividir', titulo:'Afastar de cabeça e ganhar a segunda bola', carga:'baixa', dur:10,
+  objetivo:'Cortar alto, para longe e para o lado, com um atacante encostado.',
+  atletas:'Todos, em grupos de 5 (lançador, defesa, atacante e 2 na segunda bola). Num grupo de 4 fica só 1 azul na segunda bola.',
+  montagem:'1/4 de campo. 1 corredor de 25×10 m por grupo, com uma linha de cones a 8 m do defesa. 1 bola por grupo, leve ou um pouco vazia.',
+  joga:['O lançador está a 6 m e atira a bola à mão, bem alta. O defesa ataca-a e corta por cima da linha de cones.','Os 2 da segunda bola disputam-na. Quem a ganhar devolve-a ao lançador.','Fase 1 (2 bolas cada): o atacante acompanha, mas não salta.','Fase 2 (2 bolas cada): o atacante também disputa a bola.','Fase 3 (2 bolas cada): o lançador atira por cima, e o defesa tem de recuar antes de saltar.'],
+  pontuacao:'Defesa: 1 ponto se passar a linha de cones, 2 se o colega azul ganhar a segunda bola. Contas: 6 a defender e até 4 a atacar = no máximo 10 cabeceamentos.',
+  rotacao:'Depois das 2 bolas: o defesa vai para atacante, o atacante para a segunda bola (laranja), o laranja passa a azul, o azul vai lançar e o lançador vai defender. Só se muda de fase depois de os 5 terem defendido.',
+  dizer:['“Testa por baixo da bola.”','“Alto, longe e para o lado.”','“Sente o homem, mas olha para a bola.”'],
+  erros:[['Esperam pela bola parados.','Começar um passo atrás e chegar em corrida.'],['Recuam de costas e desequilibram-se.','Rodar a anca e recuar de lado, em passos cruzados.'],['Quem está na segunda bola fica a ver.','Arrancar quando o defesa salta, não quando a bola cai.']],
+  facil:'Ficar pela fase 1, com o lançador mais perto.', dificil:'Na fase 3, o colega azul diz de que lado está e o corte tem de ir para lá.',
+  fontes:[FA, ['UEFA: guia de cabeceamento por idade','https://www.uefa.com/news-media/news/02a9-219e9938ce03-97a84993f054-1000--mind-your-head-uefa-s-age-by-age-guide-to-safer-heading/']],
   view:{ v:'Qf', nogoal:true },
-  els:[...[1, 27].flatMap(x0 => [0.5, 12, 23.5].flatMap((y0, i) => {
-      const y = y0 + 5, e = [A(x0, y0, 25, 10, true), P('y', x0 + 1.8, y, 'L', 1.5), P('b', x0 + 7, y, '', 1.5), P('b', x0 + 7, y - 3, '', sm), P('b', x0 + 7, y + 3, '', sm),
-        { t:'cones', pts:[[x0 + 15, y0 + 2], [x0 + 15, y0 + 5], [x0 + 15, y0 + 8]] }, P('o', x0 + 23, y, '', 1.5)];
-      if(x0 === 1 && i === 0) e.push(pa(x0 + 1.8, y, x0 + 7, y, { k:-2.5, s:1.9, e:1.9 }), pa(x0 + 7, y, x0 + 23, y, { k:-4, s:1.9, e:1.9 }));
-      return e; })),
-    T(13, 0, 'por cima dos cones, para o colega', 'middle', 1.25)] },
+  els:[...[1, 27].flatMap(x0 => [1.5, 12.5, 23.5].flatMap((y0, i) => { const y = y0 + 4.6, e = [A(x0, y0, 25, 9.2, true), P('y', x0 + 2, y, 'L', 1.35), P('b', x0 + 8, y, 'D', 1.35), P('o', x0 + 8.6, y + 3, 'A', 1.35),
+        { t:'cones', pts:[[x0 + 16, y0 + 1], [x0 + 16, y0 + 4.6], [x0 + 16, y0 + 8.2]] }, P('b', x0 + 21, y - 2.4, '2', 1.35), P('o', x0 + 21, y + 2.4, '2', 1.35)];
+      if(x0 === 1 && i === 0) e.push(pa(x0 + 2, y, x0 + 8, y, { k:-2, s:1.7, e:1.7 }), pa(x0 + 8, y, x0 + 20.8, y - 0.3, { k:-3, s:1.7, e:0.6 }));
+      else e.push(B(x0 + 3.8, y - 1));
+      return e; })), T(26.4, 0.4, 'L lança · D defesa · A atacante · 2 segunda bola', 'middle', 1.3)],
+  rot:[ro(9, 6.1, 9.6, 9.1, { k:-2.2, s:1.2, e:1.2 }), ro(9.6, 9.1, 22, 8.5, { k:1.2, s:1.6, e:1.6 }), ro(22, 8.5, 22, 3.7, { k:2, s:1.4, e:1.4 })] },
 
-{ id:'td-cruzamento-2x2', cat:'tec-def', sub:'Cabeceamento defensivo', titulo:'Defender o cruzamento 2x2 + GR', prio:true, dif:'Difícil', momento:'Meio', q:false, qNota:'Em 1/4 dá com a baliza móvel a meio da linha de 50 m.', dur:15, carga:'media', org:'metade', gr:true,
-  objetivo:'Posição do corpo na área: ver a bola e o atacante, e atacar a bola primeiro.',
-  atletas:'12 a 15: 2 DC + GR a defender, 2 atacantes, 2 alas a cruzar (rodam).', espaco:'1/2 campo (área + corredores).', material:'8 a 10 bolas, 1 baliza móvel, 2 minibalizas (para o contra-ataque).',
-  descricao:'O ala conduz até à linha e cruza, de um lado e depois do outro. 2 defensores contra 2 atacantes, que atacam o 1.º e o 2.º poste. Se a defesa afasta ou o GR agarra, joga logo para uma das 2 minibalizas no meio-campo. Séries de 6 cruzamentos e troca.',
-  pontos:['Corpo aberto: ver a bola e o atacante sem rodar a cabeça.','Ficar entre o atacante e a baliza, um pouco à frente dele.','Atacar a bola com decisão, gritar “minha”.','Depois de afastar, sair todos para a frente.'],
-  rotacao:'Depois de 6 cruzamentos: os 2 atacantes passam a defender, os 2 defensores vão cruzar e os alas passam a atacar. Quem está de fora espera junto aos alas. O GR fica sempre.',
-  progressao:'3x3; depois cruzamento sem aviso de lado.',
+{ id:'td-cruzamento-2x2', cat:'tec-def', sub:'Cabeceamento defensivo', prio:true, dif:'Difícil', momento:'Meio', q:false, qNota:'Em 1/4 dá com a baliza móvel a meio da linha de 50 m.', org:'metade', gr:true, titulo:'Defender o cruzamento com linha de 4', carga:'media', dur:15,
+  objetivo:'Defender a área com a linha de 4: um sai ao cruzamento, três atacam a bola.',
+  atletas:'12 + GR (3 equipas de 4). Com 13 ou 14, os extras juntam-se à equipa amarela.',
+  montagem:'1/2 campo, baliza do campo com GR. 2 minibalizas na linha do meio-campo. 6 bolas junto aos amarelos.',
+  joga:['Um amarelo, a 30 m da baliza, passa a um dos alas.','O lateral desse lado sai a pressionar. O ala tem 2 toques para preparar e cruza.','Atacam a área o PL, o MO e o ala do lado contrário, contra 2 DC e o outro lateral.','Se o corte for curto, os amarelos apanham a segunda bola e podem rematar ou voltar a cruzar.','A jogada acaba com golo, bola fora, bola do GR ou bola numa minibaliza. Sai logo outra, para o lado contrário.'],
+  pontuacao:'Defesa: 1 ponto se o GR agarra ou a bola passa a linha dos amarelos, 2 se entrar numa minibaliza. Ataque: 1 ponto por golo.',
+  rotacao:'3 séries de 4 min, com 1 min de pausa. Quem defende passa a amarelo, os amarelos passam a atacar e quem ataca passa a defender. No fim, todos fizeram os 3 papéis. O GR fica sempre.',
+  dizer:['“Vê a bola e o teu homem.”','“Ataca a bola, não esperes por ela.”','“Cortou? Sobe a linha.”'],
+  erros:[['Os 3 defesas ficam a olhar para a bola e perdem o homem.','De lado para a baliza, com o atacante sempre à vista.'],['Recuam até à pequena área e tapam o GR.','Linha à altura do ponto de penálti até a bola sair do pé.'],['Cortam para o meio, para os pés dos amarelos.','Cortar alto e para o lado de onde veio a bola.']],
+  facil:'Tirar o MO do ataque: 3 defesas contra 2 atacantes.', dificil:'O amarelo escolhe o lado sem avisar e pode entrar um deles na área.',
+  fontes:[['Sport Session Planner: defender cruzamentos, sub-16','https://sportsessionplanner.com/s/bmdfi/12-2_Defending-Crosses.html'], FA],
   view:{ v:'M' },
-  els:[Z(24.84, 0.3, 18.32, 5.2), K(56, 22), K(56, 34), K(12, 22), K(12, 34), B(62, 40, 3), B(3.5, 40, 3),
-    dr(62, 36, 62.5, 15), pa(62.5, 13, 35, 6.5, { k:-5, s:2.6, e:1.2 }), ru(37, 20, 37.5, 7.5), ru(27, 19, 30.5, 8.5),
-    pa(29, 11, 20, 50, { faint:true, k:9, e:1.8 }), MB(20, 51.4, 'n'), MB(48, 51.4, 'n'),
-    P('g', 34, 1.9, 'GR'), P('b', 36.2, 10, 'DC'), P('b', 29, 11, 'DC'), P('o', 37, 20, 'A'), P('o', 27, 19, 'A'), P('o', 62, 36, 'ALA'), P('o', 6, 36, 'ALA'),
-    T(44, 3.6, '1.º poste', 'start'), T(24, 3.6, '2.º poste', 'end'), T(64, 11, 'cruza', 'end'), T(21, 25, 'afasta e sai'), T(34, 48.5, 'minibalizas no meio-campo'), T(6, 31, 'espera a vez')] },
+  els:[L(4, 28, 64, 28), MB(20, 51.4, 'n'), MB(48, 51.4, 'n'), B(36.5, 33.6, 6),
+    pa(42, 31, 61, 20, { n:1, k:-2 }), ru(50, 12, 58, 17.4, { e:0.5 }), pa(61, 20, 35, 7, { n:2, k:-7, e:1.5 }),
+    ru(39, 19, 38, 9.5, { e:0.5 }), ru(28, 20, 31, 10, { e:0.5 }), ru(7, 20, 21.5, 9, { e:0.5 }),
+    pa(34.5, 11.5, 48, 50, { faint:true, k:-6, e:1.5 }),
+    P('g', 34, 1.9, 'GR'), P('b', 50, 12, 'LE'), P('b', 40.5, 11.5, 'DC'), P('b', 33.5, 12, 'DC'), P('b', 25, 12, 'LD'),
+    P('o', 61, 20, 'ALA'), P('o', 39, 19, 'PL'), P('o', 28, 20, 'MO'), P('o', 7, 20, 'ALA'),
+    P('y', 10, 31), P('y', 26, 31), P('y', 42, 31), P('y', 58, 31),
+    T(63.5, 14.5, 'LE sai ao ala', 'end'), T(18, 36, 'amarelos: segunda bola'), T(34, 48.2, 'minibaliza = 2 pontos')],
+  rot:[ro(25, 12, 26, 31, { k:4 }), ro(10, 31, 7, 20, { k:-2 })] },
 
 { id:'td-marcacao-par', cat:'tec-def', sub:'Marcação', titulo:'Jogo com marcação ao par', dif:'Médio', momento:'Meio ou fim', q:true, dur:15, carga:'alta', org:'todos',
   objetivo:'Marcar um adversário de perto, ficar do lado da baliza.',
@@ -442,7 +469,7 @@ export const EXERCICIOS = [
   descricao:'O GR repõe curto. Os DC abrem até às linhas da área, os laterais sobem até à linha do MDC, o MDC baixa entre os DC. Treina 3 caminhos fixos até uma porta: (1) GR → DC → lateral → MC; (2) GR → DC → MDC → outro DC → lateral; (3) GR → MDC → MC. O treinador diz o número antes de repor.',
   pontos:['DC bem abertos, corpo virado para o campo.','Receber com o pé de fora (o mais longe da pressão).','Passe para o pé de fora do colega.','Sem medo: errar aqui é parte do treino.'],
   rotacao:'Os 2 grupos alternam: um faz o caminho, o outro recolhe as bolas atrás das portas e leva-as ao GR. Os laterais trocam de lado a meio do bloco.',
-  progressao:'Acrescentar 2 pressionantes passivos; depois a saída contra pressão 7x5.',
+  progressao:'Acrescentar 2 pressionantes passivos; depois a saída a jogar 7x5.',
   view:{ v:'Mf' },
   els:[GT(12, 1, 4), GT(34, 1, 4), GT(56, 1, 4), B(41, 51.6, 3),
     pa(34, 50.5, 52, 45, { n:1 }), pa(52, 45, 63, 33, { n:2 }), pa(63, 33, 47, 22, { n:3 }), dr(47, 22, 55, 3.5, { k:-2 }),
@@ -450,21 +477,26 @@ export const EXERCICIOS = [
     P('g', 34, 50.5, 'GR'), P('b', 16, 45.5, 'DC'), P('b', 52, 45, 'DC'), P('b', 5, 33, 'LE'), P('b', 63, 33, 'LD'), P('b', 34, 38, 'MDC'), P('b', 47, 22, 'MC'),
     T(34, 4.8, '3 portas no meio-campo'), T(16, 40.5, 'DC abrem'), T(10, 26, 'caminho 1 no desenho', 'start'), T(10, 28.2, '(2 e 3 noutras séries)', 'start', 1.25)] },
 
-{ id:'oo-saida-7x5', cat:'org-of', titulo:'Sair a jogar contra pressão 7x5', prio:true, dif:'Difícil', momento:'Meio', q:false, dur:20, carga:'media', org:'metade', gr:true,
-  objetivo:'Sair a jogar com superioridade e decidir quando jogar longo.',
-  atletas:'GR + 4 defesas + MDC + MC (azul) contra PL, MO, 2 alas e 1 MC (laranja). 12 em campo, suplentes rodam.', espaco:'1/2 campo.',
-  material:'8 bolas, baliza do campo, 2 minibalizas + 1 porta de cones na linha do meio-campo, coletes.',
-  descricao:'Cada jogada começa no GR. A equipa azul marca ponto ao passar a bola controlada por uma minibaliza ou pela porta no meio-campo. Se a equipa laranja rouba, ataca a baliza. Ao fim de cada série troca quem pressiona. No desenho: atrair a pressão à direita (1, 2) e sair pela esquerda (3, 4). Duração: 4 x 4 min.',
-  pontos:['Se não há passe seguro, o GR ou o DC joga longo para o ala (sem drama).','Atrair a pressão de um lado e sair pelo outro.','MDC sempre disponível entre os 2 pressionantes.','Ao perder: todos a recuperar atrás da linha da bola.'],
-  rotacao:'Séries de 4 min. No fim de cada série trocam os pressionantes e quem sai a jogar. Os suplentes entram um por série, para a sua posição.',
-  progressao:'7x6; limitar a 2 toques os defesas.',
+{ id:'oo-saida-7x5', cat:'org-of', prio:true, dif:'Difícil', momento:'Meio', q:false, org:'metade', gr:true, titulo:'Sair a jogar 7x5 até ao ataque', carga:'media', dur:20,
+  objetivo:'Sair desde o GR, atrair a pressão e encontrar o homem livre à frente.',
+  atletas:'12 a 14 + GR. Azul: GR, 4 defesas, MDC e MC. Laranja: PL, MO, MC e 2 alas. 1 a 3 alvos à frente.',
+  montagem:'1/2 campo, baliza do campo com GR. Faixa de 8 m junto ao meio-campo, só para os alvos. 6 bolas ao lado da baliza.',
+  joga:['O GR começa com pontapé de baliza. Os laranjas esperam fora da área até ele tocar na bola.','O azul tem de sair a jogar e meter a bola num alvo. Os laranjas não entram na faixa dos alvos.','Se a pressão fechar tudo, a bola longa para um alvo também conta.','Se o laranja roubar, tem 8 segundos para marcar golo.','Acabou a jogada, sai logo outra do GR.'],
+  pontuacao:'Azul: 1 ponto por passe a um alvo, 2 se o alvo devolver de primeira a um azul que apareceu de frente. Laranja: 2 pontos por golo.',
+  rotacao:'4 séries de 4 min, com 1 min de pausa. PL e alas que pressionaram trocam com os alvos. MO e MC laranja trocam com MDC e MC azul. Os 4 defesas e o GR ficam, porque o exercício é deles. Se houver mais defesas, entra um em cada série.',
+  dizer:['“Abre! Se estás perto do colega, estás mal.”','“Olha antes de receber.”','“Chama a pressão a um lado e sai pelo outro.”'],
+  erros:[['Os DC ficam ao meio, perto do GR.','Um em cada canto da área antes de o GR tocar.'],['O MDC recebe de costas e perde a bola.','Receber de lado. Se tem homem nas costas, devolver de primeira.'],['O GR força o passe curto com tudo marcado.','Combinar um sinal para a bola longa. Conta ponto na mesma.']],
+  facil:'7x4: tirar o MC laranja, que passa a alvo.', dificil:'7x6, com um dos alvos a entrar na pressão.',
+  fontes:[['FIFA Training Centre: sair a jogar, 5x4','https://fifatrainingcentre.com/en/practice/talent-coach-programme/build-and-progress/5v4-attack-v-defence-playing-out-from-the-back.php'], ['iCoach Football: sair a jogar com jovens','https://www.icoachfootball.net/building-out-from-the-back-soccer/']],
   view:{ v:'Mf' },
-  els:[MB(12, 0.2, 's'), MB(56, 0.2, 's'), K(32, 0.8), K(36, 0.8), B(41, 51.6, 3),
-    pa(34, 50.5, 48, 44, { n:1 }), pa(48, 44, 34, 36.5, { n:2 }), pa(34, 36.5, 20, 44, { n:3 }), ru(5, 33, 5, 22), pa(20, 44, 5, 22, { n:4, k:-2 }), dr(5, 22, 8, 7),
-    ru(30, 41.5, 45.5, 44.5, { k:2, e:2.8 }), ru(58, 30, 62, 31.5, { e:2.6 }),
-    P('g', 34, 50.5, 'GR'), P('b', 20, 44, 'DC'), P('b', 48, 44, 'DC'), P('b', 5, 33, 'LE'), P('b', 63, 33, 'LD'), P('b', 34, 36.5, 'MDC'), P('b', 42, 23, 'MC'),
-    P('o', 30, 41.5, 'PL'), P('o', 31, 30.5, 'MO'), P('o', 14, 29, 'ALA'), P('o', 58, 30, 'ALA'), P('o', 46, 18, 'MC'),
-    T(34, 4.5, 'meio-campo: passar por uma porta = ponto'), T(26, 47, 'PL pressiona'), T(10, 16, 'sai pelo lado livre', 'start')] },
+  els:[Z(1, 0.4, 66, 8), B(40.5, 51.4, 4),
+    pa(34, 50.5, 50, 45, { n:1 }), pa(50, 45, 34, 38.5, { n:2 }), pa(34, 38.5, 18, 45, { n:3 }), ru(5, 33, 5, 24), pa(18, 45, 5, 24, { n:4, k:-3, e:0.6 }), pa(5, 23, 11, 4.5, { n:5, s:0.6 }),
+    ru(38, 34, 47.5, 42.5, { e:0.4 }), ru(58, 27, 62, 31, { e:1.6 }),
+    P('g', 34, 50.5, 'GR'), P('b', 18, 45, 'DC'), P('b', 50, 45, 'DC'), P('b', 5, 33, 'LE'), P('b', 63, 34, 'LD'), P('b', 34, 38.5, 'MDC'), P('b', 43, 22, 'MC'),
+    P('o', 38, 34, 'PL'), P('o', 29, 32, 'MO'), P('o', 15, 28, 'ALA'), P('o', 58, 27, 'ALA'), P('o', 47, 17, 'MC'),
+    P('y', 11, 4.5, 'ALA'), P('y', 34, 4.5, 'PL'), P('y', 57, 4.5, 'ALA'),
+    T(23, 5, 'faixa dos alvos'), T(9, 17, 'sai pelo lado livre', 'start'), T(52, 39, 'PL pressiona', 'start')],
+  rot:[ro(58, 27, 57, 4.5, { k:4 })] },
 
 { id:'oo-corredor', cat:'org-of', titulo:'Ataque pelo corredor até ao cruzamento', dif:'Médio', momento:'Meio', q:false, qNota:'Em 1/4 dá com a baliza móvel a meio da linha de 50 m.', dur:15, carga:'media', org:'metade', gr:true,
   objetivo:'Combinação lateral + ala + MC para chegar à linha e cruzar.',
@@ -514,23 +546,30 @@ export const EXERCICIOS = [
     P('y', 6, 33), P('y', 18, 37), P('y', 30, 38.5), P('y', 42, 37), P('y', 56, 35), P('y', 64, 31),
     T(34, 46, 'apoios circulam a bola'), T(60, 26, 'sai', 'middle'), T(30, 9, 'fecham por dentro')] },
 
-{ id:'od-defender-area', cat:'org-def', titulo:'Defender a área a cruzamentos 6x5', prio:true, dif:'Difícil', momento:'Meio', q:false, dur:15, carga:'media', org:'metade', gr:true,
-  objetivo:'Organização coletiva quando a bola vem de cruzamento.',
-  atletas:'GR + 4 defesas + MDC contra 3 atacantes na área + 2 alas a cruzar. 12 a 14, rodando os atacantes.', espaco:'1/2 campo.', material:'10 bolas, baliza do campo, 2 minibalizas no meio-campo.',
-  descricao:'O ala recebe e cruza (1 cruzamento de cada lado, alternado). Os defesas ocupam: DC no 1.º poste, DC no meio, lateral do lado contrário no 2.º poste, MDC na zona do penálti. A defesa que afasta sai para as minibalizas. 3 séries de 8 cruzamentos.',
-  pontos:['Primeiro proteger a zona à frente da baliza, depois o homem.','Ver a bola e o atacante; nunca de costas para a bola.','O GR decide e grita: “minha!” ou “fora!”.','Depois de afastar, linha sobe toda para fora da área.'],
-  rotacao:'Os 3 atacantes trocam com 3 de fora a cada série de 8 cruzamentos. Os alas trocam de lado a meio da série. A defesa roda a cada 2 séries.',
-  progressao:'4 atacantes; o ala pode cruzar recuado ou passar atrás.',
+{ id:'od-defender-area', cat:'org-def', prio:true, dif:'Difícil', momento:'Meio', q:false, org:'metade', gr:true, titulo:'Defender a área: postes e bola atrasada', carga:'media', dur:15,
+  objetivo:'Organizar a defesa da área no cruzamento: quem fica com cada zona e quem sai.',
+  atletas:'12 a 14 + GR. 5 azuis (4 defesas e MDC), 5 laranjas (2 alas e 3 na área) e 2 a 4 amarelos de apoio.',
+  montagem:'1/2 campo, baliza do campo com GR. 2 minibalizas na linha do meio-campo. 3 bolas junto a cada corredor.',
+  joga:['O ala recebe do amarelo do seu lado e joga 2x1 com ele contra o lateral.','Podem cruzar para os postes ou atrasar para a entrada da área.','Lugares da defesa: DC do lado da bola no 1.º poste, o outro DC ao meio, lateral contrário no 2.º poste e MDC na marca de penálti, atento à bola atrasada.','Se a defesa corta ou o GR agarra, sai a jogar para uma minibaliza. Os laranjas tentam impedir.','Acabou a jogada, sai outra bola do lado contrário.'],
+  pontuacao:'Defesa: 1 ponto por cada jogada sem remate à baliza, 2 se acabar na minibaliza. Ataque: 1 ponto por golo.',
+  rotacao:'4 séries de 3 min, com 1 min de pausa. Os 5 laranjas passam a defender. Os 2 laterais passam a amarelos, os amarelos passam a alas, e os DC e o MDC vão atacar a área. Com 4 amarelos, os 2 do meio entram no ataque e os DC ficam no lugar deles.',
+  dizer:['“Primeiro a zona, depois o homem.”','“MDC: quem está sozinho à entrada?”','“GR, fala: minha ou fora!”'],
+  erros:[['A linha toda recua para dentro da baliza.','Só recua até onde está a bola. Se a bola volta atrás, a linha sobe.'],['O MDC mete-se entre os DC e deixa a entrada da área livre.','Fica na marca de penálti e só entra se faltar um DC.'],['O lateral atira-se ao ala e fica batido no 2x1.','Atrasar, tapar a linha de fundo e esperar pela ajuda.']],
+  facil:'Sem 2x1: o amarelo passa e fica de fora.', dificil:'Os amarelos do meio podem rematar de fora da área.',
+  fontes:[['Sport Session Planner: defender cruzamentos, sub-16','https://sportsessionplanner.com/s/bmdfi/12-2_Defending-Crosses.html']],
   view:{ v:'M' },
-  els:[MB(20, 51.4, 'n'), MB(48, 51.4, 'n'), B(64, 26, 3),
-    dr(62, 22, 63.5, 11), pa(63.5, 9, 41, 4, { k:-3, s:2.4, e:2.4 }), ru(37, 17.5, 38.5, 11, { faint:true }), ru(28, 18, 28, 11.5, { faint:true }),
-    P('g', 34, 2, 'GR'), P('b', 41, 5.5, 'DC'), P('b', 34.5, 7, 'DC'), P('b', 27.5, 6, 'LE'), P('b', 34, 12.5, 'MDC'), P('b', 54, 15, 'LD'),
-    P('o', 37, 17.5, 'A'), P('o', 28, 18, 'A'), P('o', 45, 18.5, 'A'), P('o', 62, 22, 'ALA'), P('o', 6, 22, 'ALA'),
-    T(45, 4, '1.º poste', 'start'), T(23, 4, '2.º poste', 'end'), T(23, 13, 'penálti', 'end'), T(34, 48.5, 'afasta e sai para as minibalizas')] },
+  els:[MB(20, 51.4, 'n'), MB(48, 51.4, 'n'), B(63.6, 33, 3), B(2.2, 33, 3),
+    pa(56, 31, 61, 21, { n:1 }), ru(56, 31, 65.5, 13, { k:7, e:0.5 }), pa(61, 21, 41.5, 3.6, { k:-3, e:1.4, n:2 }), pa(61, 21, 38, 17, { k:2, e:2.4, faint:true }),
+    ru(28, 22, 30, 10.5, { e:0.4 }), ru(45, 19, 45, 9, { e:0.4 }),
+    P('g', 34, 1.9, 'GR'), P('b', 41, 7, 'DC'), P('b', 34, 7.5, 'DC'), P('b', 26, 7, 'LD'), P('b', 34, 13, 'MDC'), P('b', 56, 15.5, 'LE'),
+    P('o', 61, 21, 'ALA'), P('o', 45, 19, 'PL'), P('o', 35.5, 18.8, 'MC'), P('o', 28, 22, 'MO'), P('o', 7, 21, 'ALA'),
+    P('y', 56, 31, 'AP'), P('y', 12, 31, 'AP'),
+    T(45, 5, '1.º poste', 'start'), T(22.5, 6, '2.º poste', 'end'), T(46, 24.5, 'bola atrasada: MDC'), T(65, 9.5, 'ou linha de fundo', 'end'), T(34, 48.2, 'minibaliza = 2 pontos')],
+  rot:[ro(12, 31, 7, 21, { k:-2 }), ro(26, 7, 12, 31, { k:5 })] },
 
 { id:'od-pressao-alta', cat:'org-def', titulo:'Pressão à saída do adversário', dif:'Difícil', momento:'Meio', q:false, dur:15, carga:'alta', org:'metade', gr:true,
   objetivo:'Pressionar juntos e fechar o lado da bola.',
-  atletas:'Igual à saída contra pressão 7x5, mas o foco do treinador é a equipa que pressiona (PL, MO, 2 alas, MC).', espaco:'1/2 campo.', material:'8 bolas, baliza do campo, 2 minibalizas + 1 porta, coletes.',
+  atletas:'Igual à saída a jogar 7x5, mas o foco do treinador é a equipa que pressiona (PL, MO, 2 alas, MC).', espaco:'1/2 campo.', material:'8 bolas, baliza do campo, 2 minibalizas + 1 porta, coletes.',
   descricao:'Quando o GR passa a um DC, o PL pressiona por fora (encostando a bola para a linha), o ala desse lado salta ao lateral, o MO fecha o MDC. Roubar e marcar em 10 segundos vale 3.',
   pontos:['O sinal para pressionar é o passe do GR para o DC.','O PL nunca deixa o passe para o outro DC fazer-se por dentro.','Pressionar juntos ou não pressionar.'],
   rotacao:'Séries de 4 min. No fim de cada série trocam quem pressiona e quem sai a jogar. Suplentes entram um por série.',
@@ -603,19 +642,24 @@ export const EXERCICIOS = [
     P('y', 46, 48), P('y', 49, 50.5), P('y', 52, 48), P('y', 55, 50.5), P('y', 58, 48), P('y', 61, 50.5),
     dr(46, 48, 40, 38, { s:2.4 }), T(51, 43.5, 'entra logo com bola nova', 'start', 1.35), T(34, 38, 'zona: golo rasteiro', 'middle', 1.25)] },
 
-{ id:'tr-afastar-contra', cat:'transicoes', titulo:'Afastar e sair em contra-ataque', prio:true, dif:'Difícil', momento:'Meio', q:false, dur:15, carga:'alta', org:'metade', gr:true,
-  objetivo:'Depois de defender um cruzamento, sair rápido para a frente.',
-  atletas:'4 defesas + MDC + GR contra 4 atacantes + 2 alas; os alas da equipa que defende esperam no meio-campo.', espaco:'1/2 campo.', material:'10 bolas, baliza do campo, 2 minibalizas no meio-campo.',
-  descricao:'O ala cruza. Se a defesa afasta ou o GR agarra, joga logo para um dos alas no meio-campo, que contra-ataca para as minibalizas contra 2 atacantes que recuam.',
-  pontos:['Afastar para os lados, para onde estão os alas.','O GR repõe rápido à mão.','Todos sobem depois do alívio.'],
-  rotacao:'Os alas que contra-atacam voltam a correr para o meio-campo e trocam com outros 2 a cada 3 ataques. Atacantes e alas que cruzam trocam com a defesa a cada série de 8.',
-  progressao:'Cruzamentos sem aviso de lado; contra-ataque com 3 jogadores.',
+{ id:'tr-afastar-contra', cat:'transicoes', prio:true, dif:'Difícil', momento:'Meio', q:false, org:'metade', gr:true, titulo:'Afastar e sair em contra-ataque', carga:'alta', dur:15,
+  objetivo:'Cortar o cruzamento e chegar depressa à frente, antes de o adversário se organizar.',
+  atletas:'12 a 14 + GR, em 2 equipas de 6 ou 7. Azul: 4 defesas, 2 alas e o MDC (se forem 7). Laranja: 2 alas, 2 ou 3 na área e 2 em equilíbrio.',
+  montagem:'1/2 campo, baliza do campo com GR. 2 minibalizas na linha do meio-campo e uma linha de cones 10 m antes delas. 3 bolas junto a cada ala laranja.',
+  joga:['O ala laranja conduz e cruza. Os 2 alas azuis esperam a 30 m da baliza, abertos.','A defesa corta ou o GR agarra: a bola vai logo para um ala azul.','O azul tem 10 segundos para marcar numa minibaliza. Só vale depois da linha de cones.','Os laranjas em equilíbrio atrasam e os outros correm para trás.','Se os laranjas recuperarem, podem atacar logo a baliza. Acabou, sai cruzamento do outro lado.'],
+  pontuacao:'Azul: 2 pontos por golo na minibaliza, 1 se passar a linha de cones com a bola. Laranja: 2 pontos por golo.',
+  rotacao:'4 séries de 2 min e meio, com 1 min e meio de pausa, porque é intenso. Em cada pausa as equipas trocam de função. Dentro da equipa, os alas trocam com 2 colegas do meio.',
+  dizer:['“Corta para o lado, para o ala.”','“Primeira bola para a frente!”','“Perdeste? 5 segundos para a recuperar.”'],
+  erros:[['Cortam para o meio e a bola volta.','Orientar o corte para o corredor, onde está o ala.'],['O ala recebe parado e de costas.','Receber de lado, já virado para as minibalizas.'],['Só o ala sai e fica sozinho.','Com a bola no ala, saem com ele mais 2 colegas pelo meio.']],
+  facil:'Só 1 laranja em equilíbrio e 15 segundos para marcar.', dificil:'O contra-ataque só vale com 3 passes ou menos.',
+  fontes:[['The FA: atacar e contra-atacar','https://www.thefa.com/bootroom/resources/coaching/attacking-and-counter-attacking']],
   view:{ v:'M' },
-  els:[MB(20, 51.4, 'n'), MB(48, 51.4, 'n'), B(64, 26, 3),
-    pa(63, 12, 38, 6, { k:-4, s:2.4, e:2.4, n:1 }), pa(38, 6, 10, 38, { k:5, s:2.4, e:2.4, n:2 }), dr(10, 38, 19, 49.5, { s:2.4, e:1.4 }), ru(28, 18, 25, 33, { faint:true }),
-    P('g', 34, 2, 'GR'), P('b', 38, 6, 'DC'), P('b', 30, 7, 'DC'), P('b', 22, 9, 'LE'), P('b', 48, 9, 'LD'), P('b', 34, 13, 'MDC'), P('b', 10, 38, 'ALA'), P('b', 58, 40, 'ALA'),
-    P('o', 39, 17.5), P('o', 28, 18), P('o', 46, 16), P('o', 22, 15), P('o', 63, 14, 'ALA'), P('o', 6, 18, 'ALA'),
-    T(13, 31, 'afasta para o ala', 'middle'), T(34, 48.5, 'contra-ataque às minibalizas'), T(44, 29, '2 atacantes recuam', 'middle', 1.3)] },
+  els:[MB(20, 51.4, 'n'), MB(48, 51.4, 'n'), L(4, 42.5, 64, 42.5), B(64.5, 24, 3), B(1.5, 24, 3),
+    pa(62, 13, 39, 7, { k:-4, e:2.4, n:1 }), pa(39, 7, 8, 30, { k:4, n:2 }), dr(8, 30, 18.5, 46.5, { e:0.4 }), ru(34, 13, 30, 40, { k:3, e:0.4 }), ru(26, 26.5, 17, 34.5, { e:0.4 }),
+    P('g', 34, 1.9, 'GR'), P('b', 39, 7, 'DC'), P('b', 30, 7.5, 'DC'), P('b', 21.5, 9, 'LD'), P('b', 54, 17, 'LE'), P('b', 34, 13, 'MDC'), P('b', 8, 30, 'ALA'), P('b', 60, 30, 'ALA'),
+    P('o', 62, 13, 'ALA'), P('o', 6, 16, 'ALA'), P('o', 42, 14.5, 'PL'), P('o', 26, 14.5, 'MO'), P('o', 34, 19, 'MC'), P('o', 26, 26.5, 'E'), P('o', 43, 26.5, 'E'),
+    T(34.5, 31, 'E = equilíbrio'), T(55, 41.4, 'daqui já vale golo'), T(4, 37.5, '10 segundos', 'start')],
+  rot:[] },
 
 // ================= 8. BOLAS PARADAS =================
 { id:'bp-cantos-def', cat:'bolas-paradas', titulo:'Cantos defensivos', prio:true, dif:'Médio', momento:'Fim', q:true, dur:12, carga:'baixa', org:'todos',
@@ -757,17 +801,22 @@ export const EXERCICIOS = [
     pa(10, 17, 2.4, 14.6, { k:0.8, s:2.1, e:0.3 }), pa(10, 17, 2.6, 17, { s:2.1, e:2.2, faint:true }), pa(10, 17, 2.4, 19.4, { k:-0.8, s:2.1, e:0.3, faint:true }),
     T(10, 13.2, '8 m'), T(6.5, 27.8, 'apanha bolas', 'start', 1.3), T(9, 8.5, 'rasteira · peito · alta', 'middle', 1.3)] },
 
-{ id:'gr-saidas-cruzamento', cat:'gr', titulo:'Saídas a cruzamentos', prio:true, dif:'Médio', momento:'Meio', q:true, dur:12, carga:'baixa', org:'todos',
-  objetivo:'Decidir sair, gritar e agarrar no ponto mais alto.',
-  atletas:'1 GR + treinador (ou junta-se aos exercícios de defender o cruzamento).', espaco:'Área.', material:'6 bolas, 1 baliza móvel, cones.',
-  descricao:'O treinador lança à mão (depois cruza com o pé) do lado da área. O GR sai, grita “minha”, salta a 1 pé com o joelho de dentro levantado e agarra. Depois, 1 atacante passivo.',
-  pontos:['Posição inicial a meio da baliza, um pouco à frente.','Decidir cedo: sair ou ficar.','Joelho levantado para se proteger.'],
-  rotacao:'Depois de 6 bolas o GR descansa 30 s. O atacante passivo troca em cada série.',
-  progressao:'Soco a 2 mãos quando há muita gente; atacante ativo.',
-  view:{ v:'Q', c:true, box:[-3, 4, 26, 31] },
-  els:[P('g', 1.8, 17, 'GR'), P('w', 9, 32, 'T'), B(11, 33.6, 3), P('o', 8.5, 15, 'A', 1.6),
-    pa(9, 32, 6, 19, { k:-4, s:2.1, e:0.8 }), ru(1.8, 17, 5.2, 18.6, { s:2, e:0.8 }),
-    T(10, 20.5, 'agarra alto', 'start', 1.3), T(1.2, 22.5, '“minha!”', 'start', 1.3), T(12.5, 29, 'lança do lado', 'start', 1.3), T(11, 13, 'depois: atacante passivo', 'start', 1.25)] },
+{ id:'gr-saidas-cruzamento', cat:'gr', prio:true, dif:'Médio', momento:'Meio', q:true, org:'todos', titulo:'Saídas a cruzamentos: sair ou ficar', carga:'baixa', dur:12,
+  objetivo:'Ler o cruzamento, decidir se sai ou fica, e agarrar no ponto mais alto.',
+  atletas:'1 GR + treinador + 2 atletas (1 atacante e 1 alvo). Sem atletas livres, faz-se só com o treinador.',
+  montagem:'Área, com baliza (do campo ou móvel). 6 bolas junto ao treinador, de lado, a 12 m da baliza. O alvo fica a 20 m, no corredor contrário.',
+  joga:['Série 1 (6 bolas): o treinador lança à mão, alto. O GR sai, grita “minha!” e agarra.','Série 2 (6 bolas): o treinador varia. Bola curta e alta, o GR sai. Bola longa ou tensa, fica na baliza e defende o remate do atacante.','Série 3 (6 bolas): o treinador cruza com o pé e o atacante estorva, sem fazer falta.','Sempre que agarra, o GR repõe à mão no alvo em menos de 3 segundos.'],
+  pontuacao:'1 ponto por decisão certa, mais 1 se a reposição chegar ao alvo. Objetivo: 8 em 12 nas séries 2 e 3.',
+  rotacao:'1 min de pausa entre séries. Nessa pausa, o atacante e o alvo trocam de lugar. No fim da série 2 entram 2 atletas novos.',
+  dizer:['“Espera que a bola parta, decide e vai.”','“Grita antes de saltar.”','“Joelho à frente, mãos ao ponto mais alto.”'],
+  erros:[['Sai antes de a bola partir e falha o sítio.','Esperar pelo cruzamento, ler o voo e só depois arrancar.'],['Fica colado à linha de golo.','Começar 1 ou 2 passos à frente, a meio da baliza.'],['Sai, hesita e fica a meio caminho.','Se saiu, vai até ao fim: agarra ou soca.'],['Tenta agarrar com gente em cima.','Com contacto, socar com as 2 mãos, alto e para o lado.']],
+  facil:'Ficar pela série 1, com a bola a cair mais perto da baliza.', dificil:'2 atacantes na área, ou cruzamentos dos 2 lados.',
+  fontes:[['FIFA: guarda-redes, defender a área','https://www.fifatrainingcentre.com/en/environment/fifa-goalkeeper-training/sessions/goalkeeping-fundamentals-defending-the-penalty-area.php']],
+  view:{ v:'Q', c:true, box:[-3, 2, 30, 33] },
+  els:[P('g', 2.2, 17, 'GR'), P('w', 12, 32, 'T'), B(14.4, 33.2, 4), P('o', 9.5, 17.5, 'A'), P('y', 21.5, 5.5, 'V'),
+    pa(12, 32, 6.2, 19.6, { k:-4, e:0.6, n:1 }), ru(2.2, 17, 5.4, 18.8, { e:0.3 }), pa(5.6, 16.6, 21.5, 5.5, { k:-3, s:1, n:2, faint:true }),
+    T(12.2, 21, 'agarra alto', 'start'), T(18, 9.4, 'V = alvo da reposição'), T(14.8, 30, 'cruza', 'start')],
+  rot:[ro(9.5, 17.5, 21.5, 5.5, { k:5 })] },
 
 { id:'gr-jogo-pes', cat:'gr', titulo:'Jogo de pés e reposição', prio:true, dif:'Médio', momento:'Meio', q:true, dur:10, carga:'baixa', org:'todos',
   objetivo:'Receber com o pé, rodar e passar para o DC certo.',
