@@ -169,13 +169,14 @@ textarea{min-height:76px;resize:vertical}
 #login .link{background:none;border:0;color:rgba(255,255,255,.75);font:600 14px var(--in);text-decoration:underline;margin-top:16px;padding:6px}
 @media(max-width:380px){nav button{padding:7px 9px 6px;min-width:56px}}
 /* planear treinos */
+.maxex{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--linha);font-weight:600}.maxex .seg{width:130px}
 .fase{width:auto;max-width:100%;padding:4px 0;border:0;background:none;font:800 18px/1.1 var(--bc);text-transform:uppercase;color:var(--navy)}
 .cg{display:inline-block;border-radius:6px;padding:1px 7px;font:700 11px var(--in);color:#fff}
 .cg.baixa,.cgs button.on.baixa{background:#2e7d4f}.cg.media,.cgs button.on.media{background:#b45f06}.cg.alta,.cgs button.on.alta{background:#c62828}
 .cgs button.on{color:#fff}
-.pdia{padding:12px 0;border-bottom:1px solid var(--linha)}.pdia:first-of-type{padding-top:0}.pdia:last-of-type{border-bottom:0;padding-bottom:0}
-.pdt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.pdt b{color:var(--navy)}.pdt small{color:var(--mut)}
-.pdia select{margin-top:8px}
+.pdia{padding:12px 0;border-bottom:1px solid var(--linha)}.pdia:first-of-type{padding-top:0}.pdia:nth-last-child(1 of .pdia){border-bottom:0;padding-bottom:0}
+.pdt{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.pdt b{color:var(--navy)}
+.pdia select{margin-top:8px}.pdt select.espd{width:auto;margin:0;padding:6px 8px;border-radius:10px;font-size:15px;font-weight:600}
 .semnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.semnav b{font:800 20px var(--bc);text-transform:uppercase;color:var(--navy)}
 .semnav .icon{width:44px;height:44px;background:#fff;font-size:22px;color:var(--navy)}
 .tabs{background:#dfe6f3;margin-bottom:12px}.tabs button{flex-direction:column;gap:0;padding:8px 0}.tabs small{font:600 12px var(--in);opacity:.75}
@@ -810,7 +811,7 @@ function vExercicio(e, L, av){
 }
 
 // ---------- montar treinos ----------
-// Tabela treinos: data, hora, espaco ('q' 1/4 | 'm' 1/2), objetivo, notas, carga ('baixa'|'media'|'alta'), blocos jsonb = [{ fase, min, ex:[id] ou [id, id] (2 estações) }].
+// Tabela treinos: data, hora, espaco ('q' 1/4 | 'm' 1/2 | 'c' campo inteiro), objetivo, notas, carga ('baixa'|'media'|'alta'), blocos jsonb = [{ fase, min, ex:[id] ou [id, id] (2 estações) }].
 const treinosDb = {
   async todos(){
     if(DEMO) return JSON.parse(localStorage.getItem('conv_treinos') || '[]').sort((a,b)=>(b.data||'').localeCompare(a.data||''));
@@ -824,6 +825,7 @@ const treinosDb = {
     const envia = () => id ? sb.from('treinos').update(campos).eq('id', id).select().single() : sb.from('treinos').insert(campos).select().single();
     let r = await envia(), semCarga = false;
     if(r.error && /'carga'|"carga"|\.carga/.test(r.error.message)){ delete campos.carga; semCarga = true; r = await envia(); } // coluna ainda não criada (carga.sql)
+    if(r.error && /treinos_espaco_check/.test(r.error.message)) throw new Error('falta correr o SQL do campo inteiro no Supabase.');
     chk(r); return { ...r.data, semCarga };
   },
   async apagar(id){
@@ -841,7 +843,11 @@ const isoD = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-
 const maisDias = (s, n) => { const d = new Date(s+'T12:00'); d.setDate(d.getDate()+n); return isoD(d); };
 const segundaDe = s => maisDias(s, -((new Date(s+'T12:00').getDay()+6)%7));
 const HORA_TREINO = '18:30';
+const ESPACOS = [['q','1/4 campo'],['m','1/2 campo'],['c','Inteiro']];
+const espTxt = t => t.espaco==='q' ? '1/4 campo' : t.espaco==='c' ? 'campo inteiro' : '1/2 campo';
 const DIAS_TREINO = [['Seg',0,'q'],['Qua',2,'m'],['Sex',4,'m']];
+// Nº de exercícios das sugestões (3 ou 4), guardado neste telemóvel.
+const maxEx = () => localStorage.getItem('conv_max_ex')==='3' ? 3 : 4;
 const copiaT = t => JSON.parse(JSON.stringify(t));
 async function vTreinosLista(){
   tab='treinos';
@@ -852,7 +858,7 @@ async function vTreinosLista(){
     <div class="row"><div><button class="btn sec" id="novo" style="font-size:16px">Só 1 treino</button></div><div><button class="btn sec" id="colar" style="font-size:16px">Colar do Claude</button></div></div>
     <h2>Treinos gravados <span class="pill">${lista.length}</span></h2>
     ${lista.map(t=>{ const m = minTotal(t); return `<div class="card exl" data-id="${esc(t.id)}"><div class="info"><b>${esc(dataTxt(t.data))}${t.hora?' · '+esc(t.hora.slice(0,5)):''}</b>
-      <small>${pilCarga(t.carga)} ${t.espaco==='q'?'1/4':'1/2'} campo · <span style="${m>75?'color:#d32f2f;font-weight:700':''}">${m} min</span></small>
+      <small>${pilCarga(t.carga)} ${espTxt(t)} · <span style="${m>75?'color:#d32f2f;font-weight:700':''}">${m} min</span></small>
       ${t.objetivo?`<div class="est">${esc(t.objetivo)}</div>`:''}</div></div>`; }).join('') || '<div class="card vazio">Ainda não há treinos gravados.</div>'}`);
   app.querySelectorAll('[data-fonte]').forEach(b=>b.onclick=()=>{ fonteEx=b.dataset.fonte; vExercicios(); });
   // De sexta a domingo já se planeia a semana seguinte.
@@ -910,7 +916,7 @@ async function vPlano(dias, lista, sem = null){
     lista.forEach(t=>{ if(seg && t.data && segundaDe(t.data)===seg && !dias.some(x=>x.id && String(x.id)===String(t.id))) (t.blocos||[]).forEach(b=>b.ex.forEach(x=>s.add(x))); });
     return s; };
   const contexto = i => { const t = dias[i], d = t.data || isoD(new Date()), de = maisDias(segundaDe(d), -14);
-    return { todos, av, espaco:t.espaco, carga:t.carga, objetivo:t.objetivo, usados:usadosFora(i), evitar:vistos[i],
+    return { todos, av, espaco:t.espaco, carga:t.carga, objetivo:t.objetivo, usados:usadosFora(i), evitar:vistos[i], max:maxEx(),
       recentes:new Set(lista.filter(x=>x.data && x.data>=de && x.data<segundaDe(d)).flatMap(x=>(x.blocos||[]).flatMap(b=>b.ex))) }; };
   const pronto = i => { if(!dias[i].carga){ toast(`Escolhe a carga${sem?' de '+nomeDia(i):''}`); return false; }
     if(!dias[i].objetivo){ toast(`Escolhe o objetivo${sem?' de '+nomeDia(i):''}`); return false; } return true; };
@@ -918,7 +924,7 @@ async function vPlano(dias, lista, sem = null){
   const sair = ()=>{ fonteEx='montar'; vTreinosLista(); };
 
   const linhaDia = (t, i)=>`<div class="pdia">
-      ${sem ? `<div class="pdt"><b>${esc(dataTxt(t.data))}</b><small>${t.espaco==='q'?'1/4':'1/2'} campo</small></div>` : ''}
+      ${sem ? `<div class="pdt"><b>${esc(dataTxt(t.data))}</b><select class="espd" data-espd="${i}" aria-label="Espaço">${ESPACOS.map(([v,x])=>`<option value="${v}" ${t.espaco===v?'selected':''}>${x}</option>`).join('')}</select></div>` : ''}
       <div class="seg cgs" role="group" aria-label="Carga física">${L.CARGAS.map(([v,x])=>`<button data-cg="${i}:${v}" class="${t.carga===v?'on '+v:''}">${x}</button>`).join('')}</div>
       <select data-obj="${i}" aria-label="Objetivo"><option value="">Escolher objetivo…</option>${L.TEMAS.map(x=>`<option ${!outroObj[i] && L.temaDe(t.objetivo)===x?'selected':''}>${esc(x.nome)}</option>`).join('')}<option value="_" ${outroObj[i]?'selected':''}>Outro (escrever)</option></select>
       ${outroObj[i]?`<input data-objtxt="${i}" value="${esc(t.objetivo||'')}" placeholder="Ex.: passe longo" style="margin-top:8px">`:''}</div>`;
@@ -936,18 +942,19 @@ async function vPlano(dias, lista, sem = null){
     shell(sem ? 'Planear a semana' : t.id ? 'Editar treino' : 'Novo treino', `
       ${sem ? `<div class="semnav"><button class="icon" id="sant" aria-label="Semana anterior">‹</button><b>${esc(dataTxt(sem.seg).replace(/^[^,]*, /,''))} a ${esc(dataTxt(maisDias(sem.seg, 6)).replace(/^[^,]*, /,''))}</b><button class="icon" id="sseg" aria-label="Semana seguinte">›</button></div>` : ''}
       <div class="card"><div class="sub" style="margin-top:0">Carga e objetivo</div>${dias.map(linhaDia).join('')}
+        <div class="maxex"><span>Exercícios por treino</span><div class="seg" id="tmax">${[3,4].map(n=>`<button data-max="${n}" class="${maxEx()===n?'on':''}">${n}</button>`).join('')}</div></div>
         ${sem && porFazer ? `<button class="btn amarelo" id="sugtodos">${porFazer===dias.length?'Sugerir os 3 treinos':porFazer>1?'Sugerir os que faltam':'Sugerir o que falta'}</button>` : ''}</div>
       ${sem ? `<div class="seg tabs" id="tdias">${dias.map((x,i)=>`<button data-dia="${i}" class="${i===ativo?'on':''}"><span>${nomeDia(i)}</span><small>${x.blocos.length?minTotal(x)+' min':'vazio'}</small></button>`).join('')}</div>` : ''}
-      <details class="card" ${sem?'':'open'}><summary>${esc(dataTxt(t.data))} · ${esc((t.hora||'sem hora').slice(0,8).replace(/^(\d\d:\d\d).*/,'$1'))} · ${t.espaco==='q'?'1/4':'1/2'} campo</summary>
+      <details class="card" ${sem?'':'open'}><summary>${esc(dataTxt(t.data))} · ${esc((t.hora||'sem hora').slice(0,8).replace(/^(\d\d:\d\d).*/,'$1'))} · ${espTxt(t)}</summary>
         <div class="row"><div><label>Data</label><input id="tdata" type="date" value="${esc(t.data||'')}"></div>
         <div><label>Hora</label><input id="thora" type="time" value="${esc((t.hora||'').slice(0,5))}"></div></div>
-        <label>Espaço</label><div class="seg" id="tesp">${[['q','1/4 campo'],['m','1/2 campo']].map(([v,x])=>`<button data-esp="${v}" class="${t.espaco===v?'on':''}">${x}</button>`).join('')}</div>
+        <label>Espaço</label><div class="seg" id="tesp">${ESPACOS.map(([v,x])=>`<button data-esp="${v}" class="${t.espaco===v?'on':''}">${x}</button>`).join('')}</div>
       </details>
       <button class="btn ${sem||t.blocos.length?'sec':'amarelo'}" id="sug" style="margin:0 0 4px">${t.blocos.length?'Outra sugestão':'Sugerir treino'}</button>
       <h2>Exercícios <span class="pill" id="tmin" style="${m>75?'background:#d32f2f;color:#fff':''}">${m} min</span></h2>
       ${t.blocos.length?'<div style="color:var(--mut);font-size:13px;margin:-4px 0 10px">⇄ mostra 3 semelhantes para trocar. Toca no exercício para o ver.</div>':''}
       ${t.blocos.map((b,i)=>`<div class="card bloco">
-        <div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><select class="fase" data-fase="${i}" aria-label="Fase do treino">${L.FASES.map(f=>`<option ${b.fase===f?'selected':''}>${f}</option>`).join('')}</select>${b.ex.length>1?'<small style="color:var(--mut)">2 estações</small>':''}</div>
+        <div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><select class="fase" data-fase="${i}" aria-label="Fase do treino">${L.FASES.map(f=>`<option ${b.fase===f?'selected':''}>${f}</option>`).join('')}</select>${b.ex.length>1?'<small style="color:var(--mut)">2 estações, trocam a meio</small>':''}</div>
           <input data-min="${i}" type="number" inputmode="numeric" min="0" value="${b.min}" aria-label="Minutos" style="width:50px;margin:0;padding:8px 2px;text-align:center"> <span>min</span>
           <button class="icon" data-up="${i}" aria-label="Passar para cima" style="${i?'':'visibility:hidden'}">↑</button><button class="icon" data-dn="${i}" aria-label="Passar para baixo" style="${i<t.blocos.length-1?'':'visibility:hidden'}">↓</button></div>
         ${b.ex.map((_,j)=>linhaEx(t, i, j, rep)).join('')}
@@ -964,7 +971,9 @@ async function vPlano(dias, lista, sem = null){
     const mudarSem = n => { if(podeSair()) vSemana(maisDias(sem.seg, n)); };
     if(sem){ $('#sant').onclick=()=>mudarSem(-7); $('#sseg').onclick=()=>mudarSem(7); }
     liga('[data-dia]', b=>{ ativo=+b.dataset.dia; render(); });
+    liga('[data-max]', b=>{ localStorage.setItem('conv_max_ex', b.dataset.max); render(); });
     liga('[data-cg]', b=>{ const [i,v] = b.dataset.cg.split(':'); dias[+i].carga=v; render(); });
+    app.querySelectorAll('[data-espd]').forEach(s=>s.onchange=()=>{ ler(); dias[+s.dataset.espd].espaco=s.value; render(); });
     app.querySelectorAll('[data-obj]').forEach(s=>s.onchange=()=>{ ler(); const i=+s.dataset.obj; outroObj[i]=s.value==='_'; dias[i].objetivo=outroObj[i]?'':s.value; render(); if(outroObj[i]) $(`[data-objtxt="${i}"]`).focus(); });
     const st = $('#sugtodos'); if(st) st.onclick=()=>{ ler();
       const alvo = dias.map((_,i)=>i).filter(i=>!dias[i].blocos.length && dias[i].carga);
@@ -1021,7 +1030,7 @@ async function vPlano(dias, lista, sem = null){
 }
 // ---------- colar treinos preparados no chat com o Claude ----------
 // Formato (JSON), um ou vários treinos:
-// [{ "data":"2026-12-23", "hora":"19:00", "espaco":"m" (ou "q" = 1/4), "carga":"baixa"|"media"|"alta", "objetivo":"…", "notas":"…",
+// [{ "data":"2026-12-23", "hora":"19:00", "espaco":"m" ("q" = 1/4, "m" = 1/2, "c" = campo inteiro), "carga":"baixa"|"media"|"alta", "objetivo":"…", "notas":"…",
 //    "blocos":[ { "fase":"Aquecimento" (opcional), "min":10, "ex":["id"] }, { "min":15, "ex":["id1","id2"] } ] }]   (2 ids = 2 estações ao mesmo tempo)
 async function vColarTreinos(){
   const [{ L, todos }, existentes] = await seguro(()=>Promise.all([exTodos(), treinosDb.todos()]));
@@ -1041,7 +1050,7 @@ async function vColarTreinos(){
       const blocos = x.blocos.map(b=>({ ...(L.FASES.includes(b.fase) ? { fase:b.fase } : {}), min:Math.max(0, Math.round(+b.min || 0)), ex:(Array.isArray(b.ex) ? b.ex : [b.ex]).filter(Boolean).map(String).slice(0, 2) })).filter(b=>b.ex.length);
       const faltam = blocos.flatMap(b=>b.ex).filter(id=>!exPorId(id));
       if(faltam.length) throw new Error(q+`não encontro estes exercícios: ${faltam.join(', ')}.`);
-      return { data:x.data || null, hora:x.hora ? String(x.hora).slice(0, 5) : null, espaco:x.espaco==='q' ? 'q' : 'm',
+      return { data:x.data || null, hora:x.hora ? String(x.hora).slice(0, 5) : null, espaco:ESPACOS.some(([v])=>v===x.espaco) ? x.espaco : 'm',
         objetivo:x.objetivo ? String(x.objetivo) : null, notas:x.notas ? String(x.notas) : null, carga:['baixa','media','alta'].find(c=>c===normTxt(x.carga)) || null, blocos };
     });
   };
@@ -1058,7 +1067,7 @@ async function vColarTreinos(){
       ${lidos ? `<h2 id="prev">${seg ? 'Treinos lidos' : 'Vão ser criados'} <span class="pill">${lidos.length}</span></h2>
         ${lidos.map(t=>{ const m = minTotal(t), rep = t.data && existentes.some(x=>x.data===t.data);
           return `<div class="card"><b>${esc(dataTxt(t.data))}${t.hora ? ' · '+esc(t.hora) : ''}</b>
-          <small style="color:var(--mut)"> · ${pilCarga(t.carga)} ${t.espaco==='q' ? '1/4' : '1/2'} campo · <span style="${m>75 ? 'color:#d32f2f;font-weight:700' : ''}">${m} min</span></small>
+          <small style="color:var(--mut)"> · ${pilCarga(t.carga)} ${espTxt(t)} · <span style="${m>75 ? 'color:#d32f2f;font-weight:700' : ''}">${m} min</span></small>
           ${t.objetivo ? `<div class="est">${esc(t.objetivo)}</div>` : ''}
           ${rep ? `<div class="aviso" style="margin:8px 0 0;font-size:13px">${seg ? 'Já tens um treino neste dia. Este fica no lugar dele quando gravares.' : 'Já tens um treino neste dia. Vais ficar com os dois.'}</div>` : ''}
           <ol class="preview-t">${t.blocos.map(b=>`<li>${b.min} min · ${b.ex.map(id=>esc(exPorId(id).titulo)).join(' + ')}</li>`).join('')}</ol></div>`; }).join('')}
